@@ -10,11 +10,11 @@ Live demo: https://edutech-aoi.pages.dev
 
 The whole loop works, in one browser, with no server:
 
-1. **Sign up** as a student (name, school, city, grade), or press **Try the demo account** to load Luka, a student with 9 scored shifts.
-2. **Do a shift**: punch in (a real timer starts), tick the checklist, write the answer, submit. The draft is saved as you type.
-3. **Answer one follow-up question** from the "manager" about your own answer, in about two minutes, with pasting switched off.
+1. **Sign up** as a student (name, school, city, grade), or press **Try the demo account** to load Luka, a student with 9 scored shifts. A real student can edit their profile later (**Edit profile** on the profile page).
+2. **Do a shift**: punch in (a real timer starts), tick the checklist, write the answer, submit. The draft is saved as you type. A started shift can be cancelled (two clicks, so it is not lost by accident).
+3. **Answer one follow-up question** from the "manager" about your own answer, in about two minutes, with pasting switched off. The half-written answer survives a language switch or a reload.
 4. **Review desk**: a person scores the work by hand on three things (checklist 40, quality 40, communication 20) and writes feedback.
-5. **Profile**: stats, skills, badges, activity and certificates are all calculated from the scored work. Two scored shifts in one field with an average of 70 or more give a certificate with an ID.
+5. **Profile**: print or save it as a PDF. Stats, skills, badges, activity and certificates are all calculated from the scored work. Two scored shifts in one field with an average of 70 or more give a certificate with an ID.
 6. **For employers**: browse candidates, invite a student (the invite shows up on their profile), verify a certificate ID, and post a new task that appears on the task board.
 
 The site opens in Georgian and light mode. Use the buttons in the top right to switch to English or dark mode.

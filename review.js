@@ -41,6 +41,7 @@ return `<section class="band"><div class="wrap"><h1>${L("Review desk","შეფ
 <p class="lead muted">${L("Every submission is scored by a person, by hand. Read the work, the follow-up answer and the work trace, then give three scores and feedback.","ყველა ნამუშევარს ადამიანი აფასებს ხელით. წაიკითხე ნამუშევარი, დამატებითი კითხვის პასუხი და მუშაობის კვალი, შემდეგ დაწერე სამი ქულა და უკუკავშირი.")}</p>
 <div class="meta" style="margin-bottom:24px"><button class="btn ghost" type="button" data-act="export">${L("Download submissions","ნამუშევრების ჩამოტვირთვა")}</button>
 <label class="btn ghost">${L("Load graded file","შეფასებული ფაილის ატვირთვა")}<input type="file" id="gfile" accept=".json,application/json" hidden></label></div>
+<p class="warn" id="msg"></p>
 <h2>${L("Waiting for review","ელოდება შეფასებას")} <span class="muted small">${p.length}</span></h2>
 ${p.map(s=>{const t=T(s.id);return `<div class="two" style="margin-bottom:34px"><div><div class="brief"><div class="small muted">${esc(ut(db.user.n))} · ${esc(tr(t.co))} · ${tr(t.f)}</div><h3 style="margin-top:6px">${esc(tr(t.t))}</h3><p>${esc(brief(t,s.nums))}</p>
 ${t.st.map((x,i)=>`<div class="check"><span class="box ${s.checks[i]?"y":""}">${s.checks[i]?"✓":""}</span><span>${esc(tr(x))}</span></div>`).join("")}</div>${submission(s,t)}</div>
@@ -65,11 +66,12 @@ function gradeForm(d,f){db.subs[f.dataset.id].g={c:lim(d.c,40),q:lim(d.q,40),m:l
 function reviewAct(a,b){
 if(a==="regrade"){delete db.subs[b.dataset.id].g;save();paint(true)}
 if(a==="export"){const out={};pending().forEach(s=>out[s.id]={task:T(s.id).t.split("|")[0],...s,g:{c:null,q:null,m:null,fb:"",by:"",sup:false}});
-  const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}));l.download="edutech-submissions.json";l.click()}}
+  const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}));l.download="edutech-submissions.json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),1000)}}
 
 /* Load a graded file: every submission in it with a complete "g" gets that grade */
 document.addEventListener("change",async e=>{if(e.target.id!=="gfile"||!e.target.files[0])return;
+let n=0,bad=false;
 try{const data=JSON.parse(await e.target.files[0].text());
-  for(const id in data){const g=data[id].g,s=db.subs[id];if(s&&g&&g.c!=null&&g.q!=null&&g.m!=null)s.g={c:lim(g.c,40),q:lim(g.q,40),m:lim(g.m,20),fb:String(g.fb||""),by:String(g.by||"Reviewer"),sup:!!g.sup}}
-  save()}catch(err){}
-paint(true)});
+  for(const id in data){const g=data[id].g,s=db.subs[id];if(s&&g&&g.c!=null&&g.q!=null&&g.m!=null){s.g={c:lim(g.c,40),q:lim(g.q,40),m:lim(g.m,20),fb:String(g.fb||""),by:String(g.by||"Reviewer"),sup:!!g.sup};n++}}
+  save()}catch(err){bad=true}
+paint(true);say(bad?L("This file could not be read.","ამ ფაილის წაკითხვა ვერ მოხერხდა."):L(`Loaded ${n} grades.`,`ატვირთულია ${n} შეფასება.`))});

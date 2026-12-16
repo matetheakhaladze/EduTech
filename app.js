@@ -53,13 +53,13 @@ const numsFor=t=>(t.nums||[]).map((n,i)=>db.user&&!db.user.demo?n[0]+n[2]*(hash(
 const fill=(s,ns)=>s.replace(/\{(\d|\+)\}/g,(m,k)=>num(k==="+"?ns.reduce((a,b)=>a+b,0):ns[k]));
 const brief=(t,ns)=>fill(tr(t.b),ns&&ns.length?ns:numsFor(t));
 
-let filter="All",timer=null,sure=false,asCo=Object.keys(CO)[0];
+let filter="All",timer=null,sure=false,stop=null,asCo=Object.keys(CO)[0];
 const ALL="All|ყველა";
 const sun=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
 const moon=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
 const seal=`<svg class="seal" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="24" fill="#ffd23f"/><circle cx="27" cy="27" r="18" fill="none" stroke="#15171c" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M18 27l6 6 12-13" fill="none" stroke="#15171c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const fbtns=active=>`<div class="filters">${[ALL].concat(FIELDS).map(f=>{const k=f.split("|")[0];return `<button class="${k===active?"on":""}" data-f="${k}">${tr(f)}</button>`}).join("")}</div>`;
-const fieldOpts=()=>FIELDS.map((f,i)=>`<option value="${i}">${tr(f)}</option>`).join("");
+const fieldOpts=(sel=0)=>FIELDS.map((f,i)=>`<option value="${i}" ${i===sel?"selected":""}>${tr(f)}</option>`).join("");
 
 /* ---------- 3. Numbers computed from scored work ---------- */
 function stats(){const g=graded();
@@ -113,18 +113,19 @@ return `<section class="band"><div class="wrap hero">
 <div class="step"><b>${L("3. Build your portfolio","3. შექმენი პორტფოლიო")}</b>${L(`A reviewer scores your work and writes feedback. Finish ${NEED} shifts in a field and you earn a certificate employers can verify.`,`შემფასებელი შენს ნამუშევარს შეაფასებს და უკუკავშირს მოგცემს. დაასრულე ${NEED} ცვლა ერთ სფეროში და მიიღე სერტიფიკატი, რომლის გადამოწმებაც დამსაქმებელს შეუძლია.`)}</div></div></div></section>
 <section class="band"><div class="wrap"><h2>${L("Fields you can try","სფეროები, რომლებიც შეგიძლია სცადო")}</h2><div class="filters">${FIELDS.map(f=>`<button data-f="${f.split("|")[0]}">${tr(f)} · ${allTasks().filter(t=>t.f===f).length}</button>`).join("")}</div></div></section>`}
 
-function join(){return `<section class="band"><div class="wrap narrow"><h1>${L("Create your profile","შექმენი პროფილი")}</h1>
-<p class="lead muted">${L("For school students anywhere in Georgia. It takes a minute and it is free.","საქართველოს ნებისმიერი სკოლის მოსწავლისთვის. ერთი წუთი სჭირდება და უფასოა.")}</p>
+function join(ed){const u=ed?db.user:{},v=k=>ed?esc(u[k]||""):"";
+return `<section class="band"><div class="wrap narrow"><h1>${ed?L("Edit your profile","პროფილის რედაქტირება"):L("Create your profile","შექმენი პროფილი")}</h1>
+<p class="lead muted">${ed?L("Change anything and save. Your scored work stays as it is.","შეცვალე რაც გინდა და შეინახე. შეფასებული ნამუშევრები უცვლელი რჩება."):L("For school students anywhere in Georgia. It takes a minute and it is free.","საქართველოს ნებისმიერი სკოლის მოსწავლისთვის. ერთი წუთი სჭირდება და უფასოა.")}</p>
 <form class="brief form" data-form="join">
-<label>${L("Name and surname","სახელი და გვარი")}<input name="n" required maxlength="40" autocomplete="name"></label>
-<label>${L("School","სკოლა")}<input name="school" required maxlength="60"></label>
-<label>${L("City or village","ქალაქი ან სოფელი")}<input name="city" required maxlength="40"></label>
-<label>${L("Grade","კლასი")}<select name="grade">${[7,8,9,10,11,12].map(g=>`<option ${g===10?"selected":""}>${g}</option>`).join("")}</select></label>
-<label>${L("Field you want to try first","სფერო, რომლითაც გინდა დაწყება")}<select name="f">${fieldOpts()}</select></label>
-<label>${L("About you (optional)","შენს შესახებ (არასავალდებულო)")}<textarea name="bio" rows="3" maxlength="240"></textarea></label>
-<button class="btn hib">${L("Create my profile","პროფილის შექმნა")}</button>
+<label>${L("Name and surname","სახელი და გვარი")}<input name="n" required maxlength="40" autocomplete="name" value="${v("n")}"></label>
+<label>${L("School","სკოლა")}<input name="school" required maxlength="60" value="${v("school")}"></label>
+<label>${L("City or village","ქალაქი ან სოფელი")}<input name="city" required maxlength="40" value="${v("city")}"></label>
+<label>${L("Grade","კლასი")}<select name="grade">${[7,8,9,10,11,12].map(g=>`<option ${g===(ed?u.grade:10)?"selected":""}>${g}</option>`).join("")}</select></label>
+<label>${L("Field you want to try first","სფერო, რომლითაც გინდა დაწყება")}<select name="f">${fieldOpts(ed?FIELDS.indexOf(u.f):0)}</select></label>
+<label>${L("About you (optional)","შენს შესახებ (არასავალდებულო)")}<textarea name="bio" rows="3" maxlength="240">${v("bio")}</textarea></label>
+${ed?`<input type="hidden" name="edit" value="1"><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn hib">${L("Save changes","ცვლილებების შენახვა")}</button><a class="btn ghost" href="#profile">${L("Cancel","გაუქმება")}</a></div>`:`<button class="btn hib">${L("Create my profile","პროფილის შექმნა")}</button>`}
 <p class="small muted" style="margin:0">${L("Demo: your profile and your work are saved only in this browser. Nothing is sent anywhere.","დემო: შენი პროფილი და ნამუშევრები მხოლოდ ამ ბრაუზერში ინახება. არსად არაფერი იგზავნება.")}</p></form>
-<p style="margin-top:18px"><button class="btn ghost" type="button" data-act="demo">${L("Or try the demo account","ან სცადე სადემონსტრაციო ანგარიში")}</button></p></div></section>`}
+${ed?"":`<p style="margin-top:18px"><button class="btn ghost" type="button" data-act="demo">${L("Or try the demo account","ან სცადე სადემონსტრაციო ანგარიში")}</button></p>`}</div></section>`}
 
 function tasks(){const all=allTasks(),list=all.filter(t=>filter==="All"||t.f.split("|")[0]===filter),n=Object.keys(db.subs).length;
 return `<section class="band"><div class="wrap"><h1>${L("Task board","დავალებების დაფა")}</h1><p class="lead muted">${db.user?L(`You have submitted ${n} of ${all.length} tasks. ${all.length-n} are waiting.`,`გაგზავნილი გაქვს ${n} დავალება ${all.length}-დან. ${all.length-n} ჯერ კიდევ გელოდება.`):L("Pick any task and punch in. You will need a free profile to start.","აირჩიე ნებისმიერი დავალება და დაიწყე ცვლა. დასაწყებად უფასო პროფილი დაგჭირდება.")}</p>
@@ -144,13 +145,13 @@ const box=i=>`<span class="box ${ticks[i]?"y":""}">${ticks[i]?"✓":""}</span>`;
 const list=t.st.map((x,i)=>sh&&!sh.fu?`<button type="button" class="check" data-act="tick" data-i="${i}">${box(i)}<span>${esc(tr(x))}</span></button>`:`<div class="check">${box(i)}<span>${esc(tr(x))}</span></div>`).join("");
 /* left column, under the brief: answer box, follow-up question, or the submitted work */
 const work=sh&&sh.fu?`<div class="entry" style="margin-top:20px"><div class="small muted">${L("One quick question before you clock out","ერთი მოკლე კითხვა ცვლის დასრულებამდე")} · ${esc(who)}</div>
-<h3 style="margin-top:6px">${esc(tr(sh.fu.q))}</h3><textarea id="fua" rows="4" placeholder="${L("Answer in your own words","უპასუხე შენი სიტყვებით")}"></textarea>
+<h3 style="margin-top:6px">${esc(tr(sh.fu.q))}</h3><textarea id="fua" rows="4" placeholder="${L("Answer in your own words","უპასუხე შენი სიტყვებით")}">${esc(sh.fuDraft||"")}</textarea>
 <p class="small muted">${L("Pasting is switched off here. You have about two minutes:","აქ ტექსტის ჩასმა გამორთულია. გაქვს დაახლოებით ორი წუთი:")} <b id="fclock"></b></p><p class="warn" id="msg"></p>
 <button class="btn hib" type="button" data-act="fu">${L("Clock out","ცვლის დასრულება")}</button></div>`
 :sh?`<div class="entry" style="margin-top:20px"><h3>${L("Your answer","შენი პასუხი")}</h3><textarea id="ans" rows="10" placeholder="${L("Write your answer, code or explanation here","აქ ჩაწერე პასუხი, კოდი ან ახსნა")}">${esc(sh.draft)}</textarea>
 <input id="lnk" type="url" placeholder="${L("Link to your design or code (optional)","დიზაინის ან კოდის ბმული (არასავალდებულო)")}" value="${esc(sh.link)}">
 <p class="small muted">${L("Saved as you type. The reviewer also sees your work trace: time taken, how much was typed or pasted, and how often you left this tab.","პასუხი წერისას ავტომატურად ინახება. შემფასებელი ხედავს მუშაობის კვალსაც: დახარჯულ დროს, რამდენი აკრიფე ან ჩასვი და რამდენჯერ დატოვე ეს ჩანართი.")}</p><p class="warn" id="msg"></p>
-<button class="btn hib" type="button" data-act="submit">${L("Submit work","ნამუშევრის გაგზავნა")}</button></div>`
+<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="btn hib" type="button" data-act="submit">${L("Submit work","ნამუშევრის გაგზავნა")}</button><button class="link small" type="button" data-act="cancel">${stop===id?L("Click again: the shift is cancelled and this answer is deleted","დააჭირე კიდევ ერთხელ: ცვლა გაუქმდება და ეს პასუხი წაიშლება"):L("Cancel this shift","ცვლის გაუქმება")}</button></div></div>`
 :s?submission(s,t):"";
 /* right column: score, waiting note, or the shift ticket */
 const crit=g?[[L("Covered the checklist","ჩამონათვალის შესრულება"),g.c,40],[L("Quality of the work","ნამუშევრის ხარისხი"),g.q,40],[L("Communication","კომუნიკაცია"),g.m,20]]:[];
@@ -175,7 +176,7 @@ const none=t=>`<p class="muted" style="margin:0">${t}</p>`;
 return `<section class="band"><div class="wrap">
 <div class="pro"><div class="av big">${esc(ut(u.n)[0])}</div><div><h1>${esc(ut(u.n))}</h1><div style="opacity:.8;margin-bottom:10px">${role} · ${tr(u.f)} · ${L("member since","წევრია")} ${day(u.joined)}</div>
 <div class="meta"><span class="chip open">${L("Open to internships","ღიაა სტაჟირებისთვის")}</span>${u.demo?ME.links.map(l=>`<span class="chip">${l}</span>`).join(""):""}</div></div>
-<button class="btn hib noprint" type="button" data-act="print">${L("Print or save as PDF","ბეჭდვა ან PDF-ად შენახვა")}</button></div>
+<div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap">${u.demo?"":`<a class="btn ghost" href="#edit" style="color:inherit;border-color:currentColor">${L("Edit profile","პროფილის რედაქტირება")}</a>`}<button class="btn hib" type="button" data-act="print">${L("Print or save as PDF","ბეჭდვა ან PDF-ად შენახვა")}</button></div></div>
 <div class="stats">
 <div class="stat"><b>${st.n}</b><span class="small muted">${L("Shifts scored","შეფასებული ცვლა")}</span><br><em>${L(`${pend.length} in review`,`${pend.length} ფასდება`)}</em></div>
 <div class="stat"><b>${st.n?st.avg:"–"}</b><span class="small muted">${L("Average score","საშუალო ქულა")}</span><br><em>${L("out of 100","100-დან")}</em></div>
@@ -244,11 +245,13 @@ for(const id in ME.done){const d=ME.done[id],c=Math.round(d.s*.4);
 db.invites=[{co:ME.invite,at:new Date(Date.now()-7*864e5).toISOString()}]}
 
 const forms={
-join(d){db.user={id:"u"+Date.now(),n:clean(d.n),school:clean(d.school),city:clean(d.city),grade:+d.grade,f:FIELDS[+d.f],bio:clean(d.bio),joined:new Date().toISOString()};
+join(d){const p={n:clean(d.n),school:clean(d.school),city:clean(d.city),grade:+d.grade,f:FIELDS[+d.f],bio:clean(d.bio)};
+  if(d.edit&&db.user){Object.assign(db.user,p);save();location.hash="profile";return}
+  db.user={id:"u"+Date.now(),...p,joined:new Date().toISOString()};
   save();filter=db.user.f.split("|")[0];location.hash="tasks"},
 post(d){const st=clean(d.st).split("\n").map(x=>x.trim()).filter(Boolean);
   if(st.length<2)return say(L("Write at least 2 checklist steps, one per line.","დაწერე მინიმუმ 2 ნაბიჯი, თითო ცალკე ხაზზე."));
-  db.tasks.push({id:"c"+Date.now(),custom:1,f:FIELDS[+d.f],t:clean(d.t),co:tr(CO[asCo]),who:clean(d.who),lvl:BEG,min:Math.min(90,Math.max(15,+d.min||30)),sk:[],b:clean(d.b),st});
+  db.tasks.push({id:"c"+Date.now(),custom:1,f:FIELDS[+d.f],t:clean(d.t),co:CO[asCo],who:clean(d.who),lvl:BEG,min:Math.min(90,Math.max(15,+d.min||30)),sk:[FIELDS[+d.f]],b:clean(d.b),st});
   save();filter="All";location.hash="tasks"},
 verify(d){location.hash="verify-"+clean(d.id).toUpperCase()},
 grade(d,f){gradeForm(d,f)}};
@@ -264,6 +267,7 @@ else if(a==="fu"&&sh){const ans=$("#fua").value.trim();if(ans.length<10)return s
   db.subs[id]={id,at:new Date(sh.end).toISOString(),min:Math.max(1,Math.round((sh.end-sh.start)/6e4)),ans:sh.draft.trim(),link:sh.link.trim(),checks:T(id).st.map((x,i)=>!!sh.checks[i]),nums:numsFor(T(id)),
     trace:{typed:sh.typed,pasted:sh.pasted,away:sh.away},fu:{q:sh.fu.q,a:ans,sec:Math.round((Date.now()-sh.fu.at)/1e3)}};
   delete db.shifts[id];save();paint()}
+else if(a==="cancel"&&sh){if(stop!==id){stop=id;paint(true);return}stop=null;delete db.shifts[id];save();paint(true)}
 else if(a==="invite"){if(b.dataset.n)db.invited[b.dataset.n]=1;else db.invites.push({co:CO[asCo],at:new Date().toISOString()});save();paint(true)}
 else if(a==="print")window.print();
 else if(a==="reset"){if(!sure){sure=true;paint(true);return}db=fresh();save();location.hash="home";paint()}
@@ -286,10 +290,10 @@ $("#me").href=u?"#profile":"#join";
 $("#me").innerHTML=u?`<span class="av s">${esc(ut(u.n)[0])}</span><span>${esc(firstName())}</span>`:`<span class="av s">+</span><span>${L("Sign up","რეგისტრაცია")}</span>`;
 $("#foot").textContent=L("EduTech · TechSpark 2026 prototype · Education theme. The companies and the sample candidates are made up for the demo. Your own profile and work stay in this browser.","EduTech · TechSpark 2026 პროტოტიპი · თემა: განათლება. კომპანიები და სანიმუშო კანდიდატები დემოსთვის არის გამოგონილი. შენი პროფილი და ნამუშევრები ამ ბრაუზერში რჩება.")}
 
-function paint(keep){const h=location.hash.slice(1)||"home",u=db.user;if(h!=="profile")sure=false;chrome();
+function paint(keep){const h=location.hash.slice(1)||"home",u=db.user;if(h!=="profile")sure=false;if(!h.startsWith("task-"))stop=null;chrome();
 document.querySelectorAll("#nav a").forEach(a=>{const k=a.hash.slice(1);a.classList.toggle("on",h===k||(k==="tasks"&&h.startsWith("task-"))||(k==="employers"&&h.startsWith("verify")))});
 const y=window.scrollY;
-app.innerHTML=h==="tasks"?tasks():h.startsWith("task-")?task(h.slice(5)):h==="profile"||h==="join"?(u?profile():join()):h==="employers"?employers():h==="review"?review():h.startsWith("verify")?verify(h.slice(7)):home();
+app.innerHTML=h==="tasks"?tasks():h.startsWith("task-")?task(h.slice(5)):h==="edit"?(u&&!u.demo?join(1):u?profile():join()):h==="profile"||h==="join"?(u?profile():join()):h==="employers"?employers():h==="review"?review():h.startsWith("verify")?verify(h.slice(7)):home();
 clock();window.scrollTo(0,keep?y:0)}
 
 $("#lang").onclick=()=>{lang=lang==="ka"?"en":"ka";try{localStorage.setItem("et-lang",lang)}catch(e){}paint(true)};
@@ -302,7 +306,8 @@ app.addEventListener("change",e=>{if(e.target.id==="asco"){asCo=e.target.value;p
 /* Work trace: save the draft and count typing, pasting and leaving the tab */
 app.addEventListener("input",e=>{const sh=db.shifts[cur()];if(!sh)return;
   if(e.target.id==="ans"){sh.draft=e.target.value;if(/^insert/.test(e.inputType)&&!/Paste|Drop/.test(e.inputType))sh.typed+=e.data?e.data.length:1;save()}
-  if(e.target.id==="lnk"){sh.link=e.target.value;save()}});
+  if(e.target.id==="lnk"){sh.link=e.target.value;save()}
+  if(e.target.id==="fua"){sh.fuDraft=e.target.value;save()}});
 app.addEventListener("paste",e=>{const sh=db.shifts[cur()];
   if(e.target.id==="fua"){e.preventDefault();return}
   if(sh&&e.target.id==="ans"){sh.pasted+=(e.clipboardData?e.clipboardData.getData("text"):"").length;save()}});
