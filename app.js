@@ -49,7 +49,7 @@ const ERR = {
   daily_limit: ["You reached today's limit. Come back tomorrow.", "დღევანდელი ლიმიტი ამოიწურა. ხვალ დაბრუნდი."],
   file_size: ["The file is too big. The limit is 700 KB.", "ფაილი ძალიან დიდია. ლიმიტია 700 KB."], file_type: ["Only images (PNG, JPG) or PDF.", "მხოლოდ სურათი (PNG, JPG) ან PDF."],
   max_tries: ["You used all 4 tries for this task.", "ამ დავალებისთვის 4-ვე ცდა გამოიყენე."], message: ["Write a short message.", "დაწერე მოკლე შეტყობინება."],
-  empty: ["Write an answer first.", "ჯერ პასუხი დაწერე."], payment: ["Please accept both rules first.", "ჯერ ორივე წესს დაეთანხმე."],
+  empty: ["Write an answer first.", "ჯერ პასუხი დაწერე."], no_attempts: ["All 3 attempts are used. Pay again for 3 new attempts.", "3-ვე ცდა გამოყენებულია. ახალი 3 ცდისთვის თავიდან გადაიხადე."], payment: ["Please accept both rules first.", "ჯერ ორივე წესს დაეთანხმე."],
   auth: ["Please log in again.", "გთხოვ, თავიდან შედი."], network: ["No connection to the server. Check the internet and try again.", "სერვერთან კავშირი ვერ დამყარდა. შეამოწმე ინტერნეტი და სცადე თავიდან."]
 };
 const errText = e => { const k = e && (e.code || e.message); return ERR[k] ? L(ERR[k][0], ERR[k][1]) : L("Something went wrong: ", "რაღაც შეცდომა მოხდა: ") + esc(k || ""); };
@@ -145,6 +145,8 @@ async function subject(id) {
       <div class="skill" style="margin:6px 0 0;grid-template-columns:auto minmax(0,1fr) 3em"><span class="small">${L("Lessons", "გაკვეთილები")}</span><div class="meter"><i style="width:${st.done / t.units.length * 100}%"></i></div><b>${st.done}/${t.units.length}</b></div>
       <div class="meta">${st.subs.some(x => x.status === "accepted") ? `<span class="chip s-ok">${L("Practice passed", "ვარჯიში გავლილია")}</span>` : ""}${st.badge ? `<span class="chip lvlchip">${esc(tr(st.badge.level))} · ${st.badge.score}</span>` : ""}</div></a>`; }).join("")}</div></section>`;
 }
+/* Attempts left on the newest finished exam of a topic (one payment covers 3) */
+const retakeLeft = st => { const x = st.exams[0]; return x && ["done", "invalid"].includes(x.status) && x.pay && x.pay.of ? Math.max(0, x.pay.of - (x.pay.attempt || 1)) : 0; };
 async function topicPage(id) {
   const t = TOP(id);
   if (!t) return `<section class="wrap band"><p class="warn">${L("This topic does not exist.", "ეს თემა არ არსებობს.")}</p></section>`;
@@ -166,7 +168,7 @@ async function topicPage(id) {
       <div class="mode exam"><div class="small">3 · ${L("Published on your profile", "ქვეყნდება შენს პროფილზე")}</div><h2>${L("Certified exam", "სერტიფიცირებული გამოცდა")}</h2>
         <p>${L(`${t.exam.min} minutes of work on a brand-new task, then ${t.exam.questions} timed interview questions. Camera and screen are recorded and checked by an AI proctor. You get a score from 0 to 100, a level and a badge.`, `${t.exam.min} წუთი მუშაობა სრულიად ახალ დავალებაზე, შემდეგ ${t.exam.questions} დროში შეზღუდული კითხვა. კამერა და ეკრანი იწერება და AI ზედამხედველი ამოწმებს. მიიღებ ქულას 0-დან 100-მდე, დონეს და ბეჯს.`)}</p>
         ${st.badge ? `<p><b>${L("Your badge:", "შენი ბეჯი:")}</b> <a href="#r-${esc(st.badge.exam_id)}">${esc(tr(st.badge.level))} · ${st.badge.score}</a></p>` : ""}
-        ${open.length ? `<p><a class="btn hib" href="#x-${esc(open[0].id)}">${L("Continue your exam", "გამოცდის გაგრძელება")}</a></p>` : `<div class="price"><b>${t.exam.price} ₾</b><span class="small">${L("per attempt", "ერთი ცდა")}</span></div><a class="btn hib" href="#exam-${esc(t.id)}">${L("About the exam", "გამოცდის შესახებ")}</a>`}</div>
+        ${open.length ? `<p><a class="btn hib" href="#x-${esc(open[0].id)}">${L("Continue your exam", "გამოცდის გაგრძელება")}</a></p>` : `${retakeLeft(st) ? `<p><button class="btn hib" data-act="x-retake" data-id="${esc(st.exams[0].id)}" data-topic="${esc(t.id)}">${L(`Retake for free (${retakeLeft(st)} left)`, `თავიდან ჩაბარება უფასოდ (დარჩა ${retakeLeft(st)})`)}</button></p>` : ""}<div class="price"><b>${t.exam.price} ₾</b><span class="small">${L("3 attempts", "3 ცდა")}</span></div><a class="btn ${retakeLeft(st) ? "ghost" : "hib"}" href="#exam-${esc(t.id)}">${L("About the exam", "გამოცდის შესახებ")}</a>`}</div>
     </div></section>`;
 }
 function login() {
@@ -226,7 +228,7 @@ async function reportPage(id) {
   const r = x.result || {}, task = x.task || { crit: [] };
   return `<section class="wrap band"><div class="from"><div class="av">${init(x.student)}</div><div><div class="small muted">${L("Certified exam report", "სერტიფიცირებული გამოცდის ანგარიში")}</div><h1 style="margin:0">${esc(x.student)}</h1><div class="small muted">${esc(x.school)} · <a href="#p-${esc(x.student_id)}">${L("Profile", "პროფილი")}</a></div></div></div>
     <div class="two" style="margin-top:18px"><div>
-      <h2>${esc(topicName(x.topic))}</h2><div class="meta">${integ(r.integrity)}${x.badge ? `<span class="chip">ID ${esc(x.badge)}</span>` : ""}<span class="chip">${day(x.created)}</span></div>
+      <h2>${esc(topicName(x.topic))}</h2><div class="meta">${r.test ? `<span class="chip s-fix">${L("Test mode", "სატესტო რეჟიმი")}</span>` : ""}${integ(r.integrity)}${x.badge ? `<span class="chip">ID ${esc(x.badge)}</span>` : ""}<span class="chip">${day(x.created)}</span></div>
       ${r.summary ? `<p class="lead" style="margin-top:14px">${esc(r.summary)}</p>` : ""}
       <h3>${L("Exam task", "გამოცდის დავალება")}</h3><p><b>${esc(task.title)}</b> · ${esc(task.company)}</p>${(task.context || []).map(p => `<p class="small">${esc(p)}</p>`).join("")}
       ${x.ans ? `<h3>${L("The candidate's work", "კანდიდატის ნამუშევარი")}</h3><pre class="pre res ${task.code ? "code" : ""}">${esc(x.ans.work)}</pre><p class="pre small">${esc(x.ans.notes)}</p>` : ""}

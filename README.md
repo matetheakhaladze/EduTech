@@ -49,7 +49,9 @@ The code is not in this repo; ask Mate.
 
 ## Rules worth knowing
 
-- Daily limits per student: 40 practice interview messages, 150 teacher messages, 3 exams started.
+- Daily limits per student: 40 practice interview messages, 150 teacher messages, 3 exam payments.
+- One exam payment covers 3 attempts. After a finished attempt the student can retake for free until all 3 are used.
+- Test mode (for the team, remove before a real launch): typing `test` in both exam boxes skips the AI and gives a random score from 85 to 100 with a badge. Reports from test mode are marked "Test mode".
 - Practice: one submission per task, up to 4 tries if the AI asks for changes. Passed at 70%.
 - Exam levels: 90+ Outstanding, 80+ Strong, 65+ Job-ready, 50+ Foundation, below 50 no badge.
 - Integrity is "serious" (no badge) if the proctor sees an AI tool or messaging on screen, another person twice, no face three times, a phone twice, another app twice, or if the page was left for more than 90 s, or the camera or screen was off for more than 60 s.

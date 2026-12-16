@@ -14,6 +14,7 @@
    7. API routes
 */
 
+const ATTEMPTS = 3;           // one exam payment covers 3 attempts
 const PASS = 70;            // practice work counts as passed at 70% or more
 const QUESTIONS = 3;        // interview questions in practice
 const MAX_TRIES = 4;        // practice submissions per task per student
@@ -443,10 +444,19 @@ async function advanceExam(env, url, row, me) {
   if (row.status !== "interview" || (x.chat.length && !x.chat[x.chat.length - 1].a)) return;
   const qn = topic.exam.questions;
   let status = "interview", score = null, level = null, badge = null;
-  if (x.chat.length < qn) {
+  if (x.test && x.chat.length < qn) {
+    x.chat.push({ q: (x.lang === "en" ? "Test question " : "სატესტო კითხვა ") + (x.chat.length + 1), a: "", at: now() });
+  } else if (x.test) {
+    const score = 85 + Math.floor(Math.random() * 16);
+    x.result = { at: now(), scores: Array(5).fill(score >= 95 ? 5 : 4).map((v, i) => i < (score - 85) % 5 ? 5 : v), interview: Math.min(10, Math.round(score / 10)), score, level: levelOf(score),
+      integrity: "clean", flags: [], test: true, feedback: x.lang === "en" ? "Test mode: this result was made without AI grading, to try out badges." : "სატესტო რეჟიმი: ეს შედეგი AI შეფასების გარეშე შეიქმნა, ბეჯების გამოსაცდელად.",
+      strengths: [], improve: [], summary: x.lang === "en" ? "Test result for trying out the badge system." : "სატესტო შედეგი ბეჯების სისტემის გამოსაცდელად." };
+  } else if (x.chat.length < qn) {
     x.chat.push({ q: await interviewQuestion(env, x.task.company, examContext(x) + "\n\n# GRADING NOTES (secret)\n" + x.task.key, x.chat, x.lang, x.chat.length + 1, qn), a: "", at: now() });
   } else {
     x.result = await gradeExam(env, x);
+  }
+  if (x.result) {
     score = x.result.score; level = x.result.level;
     status = x.result.integrity === "serious" ? "invalid" : "done";
     if (status === "done" && score >= 50) badge = "ET-" + rid(6).toUpperCase();
@@ -556,7 +566,8 @@ async function api(req, env, url) {
     if (me.role !== "student") return j({ lessons: [], subs: [], exams: [], badges: [] });
     const lessons = (await env.DB.prepare("SELECT id, topic, unit, status, updated FROM lessons WHERE student_id=?").bind(me.id).all()).results;
     const subs = (await env.DB.prepare("SELECT id, task_id, status, score, updated FROM subs WHERE student_id=? ORDER BY updated DESC").bind(me.id).all()).results;
-    const exams = (await env.DB.prepare("SELECT id, topic, status, score, level, created, updated FROM exams WHERE student_id=? ORDER BY created DESC").bind(me.id).all()).results;
+    const exams = (await env.DB.prepare("SELECT id, topic, status, score, level, data, created, updated FROM exams WHERE student_id=? ORDER BY created DESC").bind(me.id).all()).results
+      .map(e => { const d = parse(e.data); delete e.data; return Object.assign(e, { pay: d.pay || null, test: !!(d.result && d.result.test) }); });
     return j({ lessons, subs, exams, badges: await badgesOf(env, me.id) });
   }
   if (route === "summary" && m === "GET") {
@@ -675,10 +686,25 @@ async function api(req, env, url) {
     if (me.role !== "student") return fail("role", 403);
     const topic = (await content(env, url)).topics[str(body.topic, 20)];
     if (!topic) return fail("not_found", 404);
-    if (!body.pay || !body.pay.demo || !body.consent) return fail("payment");
-    try { await spend(env, me.id, "exam"); } catch (e) { return fail("daily_limit", 429); }
+    if (!body.consent) return fail("payment");
     const id = "x_" + rid(10), at = now();
-    const x = { pay: { amount: topic.exam.price, demo: true, at }, consent: at, lang: body.lang === "en" ? "en" : "ka", events: [], checks: [], chat: [], uploads: 0 };
+    let pay;
+    if (body.retake) {
+      /* A retake uses the same payment: one payment covers ATTEMPTS tries */
+      const prev = await env.DB.prepare("SELECT * FROM exams WHERE id=? AND student_id=? AND topic=?").bind(str(body.retake, 40), me.id, topic.id).first();
+      if (!prev || !["done", "invalid"].includes(prev.status)) return fail("not_found", 404);
+      const pp = parse(prev.data).pay || {};
+      const payId = pp.id || prev.id;
+      const used = (await env.DB.prepare("SELECT data FROM exams WHERE student_id=? AND topic=?").bind(me.id, topic.id).all()).results
+        .filter(r => { const q = parse(r.data).pay || {}; return (q.id || "") === payId; }).length + (pp.id ? 0 : 1);
+      if (used >= ATTEMPTS) return fail("no_attempts", 409);
+      pay = { id: payId, amount: 0, demo: true, at, attempt: used + 1, of: ATTEMPTS };
+    } else {
+      if (!body.pay || !body.pay.demo) return fail("payment");
+      try { await spend(env, me.id, "exam"); } catch (e) { return fail("daily_limit", 429); }
+      pay = { id: id, amount: topic.exam.price, demo: true, at, attempt: 1, of: ATTEMPTS };
+    }
+    const x = { pay, consent: at, lang: body.lang === "en" ? "en" : "ka", events: [], checks: [], chat: [], uploads: 0 };
     await env.DB.prepare("INSERT INTO exams VALUES(?,?,?,?,?,?,?,?,?)").bind(id, me.id, topic.id, "paid", null, null, JSON.stringify(x), at, at).run();
     return j({ id });
   }
@@ -757,6 +783,8 @@ async function api(req, env, url) {
       const late = Math.round((Date.now() - new Date(x.ends)) / 60000);
       if (late > 1) x.late = late;
       x.submitted = now();
+      /* Test mode for the team: "test" in both boxes gives a random 85-100 without AI grading (marked as a test on the report) */
+      if (x.ans.work.trim().toLowerCase() === "test" && x.ans.notes.trim().toLowerCase() === "test") x.test = true;
       await save("interview");
       row.status = "interview"; row.data = JSON.stringify(x);
       try { await advanceExam(env, url, row, me); } catch (e) { return fail(e.code || "manager_error", 502, { detail: String(e.message).slice(0, 200) }); }

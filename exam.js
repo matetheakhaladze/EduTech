@@ -41,7 +41,8 @@ async function examIntro(topicId) {
       <p class="small">${L("Every 30 seconds one camera image and one screen image are sent to EduTech. An AI proctor checks them during the exam. After grading, all images are deleted; only the written report is kept. The badge and the report are published on your profile.", "ყოველ 30 წამში კამერის ერთი და ეკრანის ერთი სურათი EduTech-ს ეგზავნება. გამოცდის დროს მათ AI ზედამხედველი ამოწმებს. შეფასების შემდეგ ყველა სურათი იშლება; რჩება მხოლოდ წერილობითი ანგარიში. ბეჯი და ანგარიში შენს პროფილზე ქვეყნდება.")}</p>
     </div><aside class="side"><form class="brief form" data-form="exampay" data-topic="${esc(t.id)}">
       <div class="small muted">${L("EduTech certified exam", "EduTech სერტიფიცირებული გამოცდა")}</div><h3 style="margin:0">${esc(tr(t.title))}</h3>
-      <div class="price"><b>${e.price} ₾</b><span class="small">${L("one attempt", "ერთი ცდა")}</span></div>
+      <div class="price"><b>${e.price} ₾</b><span class="small">${L("3 attempts", "3 ცდა")}</span></div>
+      <p class="small" style="margin:0">${L("One payment gives you 3 attempts. If you fail, you can retake the exam for free.", "ერთი გადახდა 3 ცდას გაძლევს. თუ ვერ ჩააბარე, გამოცდის თავიდან ჩაბარება უფასოა.")}</p>
       <p class="small muted" style="margin:0">${L("You need a computer with a camera, Chrome or Edge, and a quiet room. Plan about 45 minutes.", "დაგჭირდება კომპიუტერი კამერით, Chrome ან Edge და წყნარი ოთახი. გამოყავი დაახლოებით 45 წუთი.")}</p>
       <label class="inline"><input type="checkbox" name="c1" required> ${L("I agree to camera and screen recording and AI proctoring as described.", "ვეთანხმები კამერისა და ეკრანის ჩაწერას და AI ზედამხედველობას, როგორც აღწერილია.")}</label>
       <label class="inline"><input type="checkbox" name="c2" required> ${L("I will work alone, without phones, notes, other tabs or AI tools.", "ვიმუშავებ მარტო, ტელეფონის, ჩანაწერების, სხვა ჩანართებისა და AI ხელსაწყოების გარეშე.")}</label>
@@ -293,16 +294,17 @@ function resultView() {
   const x = EX.exam, r = x.result || {}, t = TOP(x.topic), task = x.task || { crit: [] };
   if (x.status === "invalid") return `<div class="narrow" style="max-width:760px"><h1>${L("Result withheld", "შედეგი შეჩერებულია")}</h1>
     <p class="lead">${L("The proctoring record showed serious rule breaking, so no score or badge is published.", "ზედამხედველობის ჩანაწერში სერიოზული დარღვევა გამოჩნდა, ამიტომ ქულა და ბეჯი არ ქვეყნდება.")}</p>
-    ${r.flags && r.flags.length ? `<ul>${r.flags.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}<a class="btn" href="#t-${esc(x.topic)}">${L("Back to the topic", "თემაზე დაბრუნება")}</a></div>`;
-  const badge = r.badge;
+    ${r.flags && r.flags.length ? `<ul>${r.flags.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}<p>${x.pay && x.pay.of && x.pay.attempt < x.pay.of ? `<button class="btn hib" data-act="x-retake" data-id="${esc(x.id)}" data-topic="${esc(x.topic)}">${L(`Retake for free (${x.pay.of - x.pay.attempt} left)`, `თავიდან ჩაბარება უფასოდ (დარჩა ${x.pay.of - x.pay.attempt})`)}</button> ` : ""}<a class="btn ghost" href="#t-${esc(x.topic)}">${L("Back to the topic", "თემაზე დაბრუნება")}</a></p></div>`;
+  const badge = r.badge, left = x.pay && x.pay.of ? x.pay.of - (x.pay.attempt || 1) : 0;
+  const retake = left > 0 ? `<button class="btn ${badge ? "ghost" : "hib"}" data-act="x-retake" data-id="${esc(x.id)}" data-topic="${esc(x.topic)}">${L(`Retake for free (${left} left)`, `თავიდან ჩაბარება უფასოდ (დარჩა ${left})`)}</button>` : "";
   return `<div class="two"><div><div class="small muted">${L("Certified exam result", "სერტიფიცირებული გამოცდის შედეგი")} · ${esc(tr(t.title))}</div>
     <h1>${badge ? L("You earned a badge!", "ბეჯი მოიპოვე!") : L("No badge this time", "ამჯერად ბეჯის გარეშე")}</h1>
-    <div class="meta">${integ(r.integrity)}${badge ? `<span class="chip">ID ${esc(badge)}</span>` : ""}</div>
+    <div class="meta">${integ(r.integrity)}${badge ? `<span class="chip">ID ${esc(badge)}</span>` : ""}${r.test ? `<span class="chip s-fix">${L("Test mode", "სატესტო რეჟიმი")}</span>` : ""}${x.pay && x.pay.of ? `<span class="chip">${L("Attempt", "ცდა")} ${x.pay.attempt || 1}/${x.pay.of}</span>` : ""}</div>
     <h3>${L("Feedback", "უკუკავშირი")}</h3><p class="q">${esc(r.feedback)}</p>
     ${r.strengths && r.strengths.length ? `<h3>${L("Strengths", "ძლიერი მხარეები")}</h3><ul>${r.strengths.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
     ${r.improve && r.improve.length ? `<h3>${L("To improve", "გასაუმჯობესებელი")}</h3><ul>${r.improve.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
     ${r.flags && r.flags.length ? `<h3>${L("Proctoring notes", "ზედამხედველობის შენიშვნები")}</h3><ul class="small">${r.flags.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
-    <p>${badge ? `<a class="btn hib" href="#r-${esc(x.id)}">${L("See the public report", "საჯარო ანგარიშის ნახვა")}</a> <a class="btn ghost" href="#me">${L("My profile", "ჩემი პროფილი")}</a>` : `<a class="btn" href="#t-${esc(x.topic)}">${L("Practise and try again", "ივარჯიშე და სცადე თავიდან")}</a>`}</p></div>
+    <p>${badge ? `<a class="btn hib" href="#r-${esc(x.id)}">${L("See the public report", "საჯარო ანგარიშის ნახვა")}</a> <a class="btn ghost" href="#me">${L("My profile", "ჩემი პროფილი")}</a> ${retake}` : `${retake} <a class="btn ghost" href="#t-${esc(x.topic)}">${L("Practise first", "ჯერ ივარჯიშე")}</a>`}</p></div>
     <aside class="side"><div class="brief"><div class="lvl">${esc(tr(r.level || ""))}</div><div class="score">${x.score ?? "-"}</div><p class="small muted" style="margin-top:0">${L("out of 100", "100-დან")}</p>
       ${r.scores ? bars(task.crit.map((c, i) => [c[0], r.scores[i], 5]).concat([[L("Interview", "ინტერვიუ"), r.interview, 10]])) : ""}</div></aside></div>`;
 }
@@ -315,6 +317,7 @@ document.addEventListener("click", async e => {
     if (act === "x-start") { b.disabled = true; await startExam(); }
     if (act === "x-fs") { await document.documentElement.requestFullscreen(); hideOverlay(); }
     if (act === "x-next") { EX.err = ""; examRender(); }
+    if (act === "x-retake") { b.disabled = true; const r = await api("exams", { method: "POST", body: { topic: b.dataset.topic, retake: b.dataset.id, consent: true, lang } }); location.hash = "#x-" + r.id; }
   } catch (err) {
     EX.err = err.msg || (err.name === "NotAllowedError" ? L("Permission was not given. Allow it in the browser and try again.", "ნებართვა არ მიცემულა. დაუშვი ბრაუზერში და სცადე თავიდან.") : errText(err));
     b.disabled = false; say(EX.err);
