@@ -338,7 +338,8 @@ async function examTask(env, topic, practice, lang) {
   const system = `You are an experienced hiring manager at a small business in Kutaisi, Georgia, writing a short, realistic work task for a certified skills exam on EduTech (like the Duolingo English Test, but for job skills). The candidate is a school student applying for a junior role.
 Rules:
 - Topic: ${en(topic.title)}. Use only skills from these lesson goals: ${topic.units.map(u => u.goals).join("; ")}.
-- The task must be finished in 25 minutes inside a plain text box, with no internet, no files and no tools. Code is typed into the box. Include everything needed (code with bugs, a small table of data, a short spec) in "material".
+- A motivated beginner must be able to finish it in about 20 minutes inside a plain text box, with no internet, no files and no tools. Code is typed into the box. Include everything needed (code with bugs, a small table of data, a short spec) in "material", at most 30 lines.
+- Keep it small: one clear problem, at most 3 deliverables, context of at most 2 short paragraphs.
 - Invent a NEW, specific scenario with a fictional local business. Do not reuse this practice task: "${en(practice.title)}".
 - Make it fair for a motivated beginner who finished the lessons, with room for strong candidates to shine.
 - Exactly 5 grading criteria. The grading notes must contain the correct answers or what a strong answer contains, so another grader can score it.
@@ -687,17 +688,37 @@ async function api(req, env, url) {
     const save = (status) => env.DB.prepare("UPDATE exams SET status=?, data=?, updated=? WHERE id=?").bind(status || row.status, JSON.stringify(x), now(), row.id).run();
     const reply = async () => j({ exam: examOut(await env.DB.prepare("SELECT * FROM exams WHERE id=?").bind(row.id).first(), me, true) });
     if (!p[2] && m === "GET") return reply();
-    /* Start: the AI writes a new task for this exam and the clock starts */
+    /* Prepare: the AI writes the task while the student sets up camera and screen (the clock does not run yet) */
+    const writeTask = async () => {
+      const practice = (await content(env, url)).tasks[topic.practice[0]];
+      const t = await examTask(env, topic, practice, x.lang);
+      t.crit = t.crit.slice(0, 5).map(c => [str(c[0], 80), str(c[1], 300)]);
+      t.context = t.context.slice(0, 4).map(s => str(s, 1500));
+      t.deliver = (t.deliver || []).slice(0, 6).map(s => str(s, 300));
+      t.material = str(t.material, 6000); t.key = str(t.key, 4000);
+      return t;
+    };
+    const fresh = () => x.preparing && Date.now() - new Date(x.preparing) < 150000;
+    if (p[2] === "prepare" && m === "POST") {
+      if (row.status !== "paid" || x.task || fresh()) return j({ ok: true, ready: !!x.task });
+      x.preparing = now();
+      await env.DB.prepare("UPDATE exams SET data=? WHERE id=?").bind(JSON.stringify(x), row.id).run();
+      try { const t = await writeTask(); const cur = parse((await env.DB.prepare("SELECT data FROM exams WHERE id=?").bind(row.id).first()).data);
+        cur.task = cur.task || t; delete cur.preparing;
+        await env.DB.prepare("UPDATE exams SET data=? WHERE id=? AND status='paid'").bind(JSON.stringify(cur), row.id).run(); }
+      catch (e) { const cur = parse((await env.DB.prepare("SELECT data FROM exams WHERE id=?").bind(row.id).first()).data); delete cur.preparing;
+        await env.DB.prepare("UPDATE exams SET data=? WHERE id=?").bind(JSON.stringify(cur), row.id).run();
+        return fail(e.code || "manager_error", 502, { detail: String(e.message).slice(0, 200) }); }
+      return j({ ok: true, ready: true });
+    }
+    /* Start: the clock starts (the task is written now if it is not ready yet) */
     if (p[2] === "start" && m === "POST") {
       if (row.status !== "paid") return reply();
-      try {
-        const practice = (await content(env, url)).tasks[topic.practice[0]];
-        x.task = await examTask(env, topic, practice, x.lang);
-        x.task.crit = x.task.crit.slice(0, 5).map(c => [str(c[0], 80), str(c[1], 300)]);
-        x.task.context = x.task.context.slice(0, 4).map(s => str(s, 1500));
-        x.task.deliver = (x.task.deliver || []).slice(0, 6).map(s => str(s, 300));
-        x.task.material = str(x.task.material, 6000); x.task.key = str(x.task.key, 4000);
-      } catch (e) { return fail(e.code || "manager_error", 502, { detail: String(e.message).slice(0, 200) }); }
+      if (!x.task && fresh()) return j({ pending: true });
+      if (!x.task) {
+        try { x.task = await writeTask(); } catch (e) { return fail(e.code || "manager_error", 502, { detail: String(e.message).slice(0, 200) }); }
+      }
+      delete x.preparing;
       x.started = now(); x.ends = new Date(Date.now() + topic.exam.min * 60000).toISOString();
       await save("task");
       return reply();

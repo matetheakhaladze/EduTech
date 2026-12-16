@@ -63,7 +63,7 @@ window.examForms = {
 async function examPage(id) {
   if (!me) return login();
   try { EX.exam = (await api("exams/" + encodeURIComponent(id))).exam; } catch (e) { return `<section class="wrap band"><p class="warn">${L("This exam does not exist.", "ეს გამოცდა არ არსებობს.")}</p></section>`; }
-  if (EX.id !== id) { stopAll(); Object.assign(EX, { id, events: [], warn: "", err: "", qIndex: -1, adraft: "" }); }
+  if (EX.id !== id) { stopAll(); Object.assign(EX, { id, events: [], warn: "", err: "", qIndex: -1, adraft: "", prep: null }); }
   return `<section class="wrap band" id="exam"></section>`;
 }
 function examWire() { examRender(); }
@@ -76,6 +76,7 @@ function examRender() {
   const s = EX.exam.status;
   document.body.classList.toggle("exam-mode", ["paid", "task", "interview"].includes(s));
   if (s === "done" || s === "invalid") { stopAll(); box.innerHTML = resultView(); return; }
+  if (s === "paid" && !EX.prep) EX.prep = api("exams/" + EX.id + "/prepare", { method: "POST", body: {} }).catch(e => e);
   if (s === "paid" || !streamsOk()) { box.innerHTML = setupView(s !== "paid"); attachPreviews(); return; }
   box.innerHTML = bar() + (s === "task" ? workView() : interviewView());
   attachPreviews();
@@ -120,8 +121,15 @@ async function startExam() {
   try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
   if (EX.exam.status === "paid") {
     document.getElementById("exam").innerHTML = `<div class="brief" style="margin-top:30px"><div class="msg m">${ai()}<div><p>${L("The AI Employer is writing a new task for you…", "AI დამსაქმებელი შენთვის ახალ დავალებას წერს…")}</p><p class="typing"><i></i><i></i><i></i></p></div></div></div>`;
-    try { EX.exam = (await api("exams/" + EX.id + "/start", { method: "POST", body: {} })).exam; EX.err = ""; }
-    catch (e) { EX.err = errText(e); }
+    try {
+      await EX.prep;
+      for (let i = 0; i < 40; i++) {
+        const r = await api("exams/" + EX.id + "/start", { method: "POST", body: {} });
+        if (r.exam) { EX.exam = r.exam; break; }
+        await new Promise(ok => setTimeout(ok, 3000));
+      }
+      EX.err = "";
+    } catch (e) { EX.err = errText(e); }
   } else ev("reconnect");
   startLoops();
   examRender();
