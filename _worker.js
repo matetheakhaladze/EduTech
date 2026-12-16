@@ -260,6 +260,23 @@ Output only the question.`;
   return (await claude(env, system, user, 300)).replace(/^["“„]|["”“]$/g, "").slice(0, 600);
 }
 
+/* Reads the grading reply. Strict JSON first; if the model added stray text or line breaks, pull the fields out one by one. */
+function readGrade(text, n) {
+  const t = String(text || "").replace(/```(json)?/gi, "");
+  let o = null;
+  const a = t.indexOf("{"), z = t.lastIndexOf("}");
+  if (a >= 0 && z > a) { try { o = JSON.parse(t.slice(a, z + 1)); } catch (e) { try { o = JSON.parse(t.slice(a, z + 1).replace(/\r?\n/g, " ")); } catch (e2) { o = null; } } }
+  if (!o) {
+    const sc = t.match(/"scores"\s*:\s*\[([^\]]*)\]/), un = t.match(/"understanding"\s*:\s*"(\w+)"/);
+    const fb = t.match(/"feedback"\s*:\s*"([\s\S]*?)"\s*,\s*"notes"/), no = t.match(/"notes"\s*:\s*"([\s\S]*?)"\s*\}/);
+    if (sc) o = { scores: sc[1].split(",").map(x => +x.replace(/[^\d.]/g, "")), understanding: un && un[1], feedback: fb && fb[1].replace(/\\n/g, "\n").replace(/\\"/g, '"'), notes: no && no[1].replace(/\\n/g, "\n").replace(/\\"/g, '"') };
+  }
+  if (!o || !Array.isArray(o.scores) || !o.feedback) return null;
+  const scores = o.scores.slice(0, n).map(x => Math.max(0, Math.min(5, Math.round(+x || 0))));
+  if (scores.length !== n) return null;
+  return Object.assign(o, { scores });
+}
+
 async function grade(env, info, v) {
   const n = info.crit.length;
   const system = `${who_(info)}
@@ -272,10 +289,13 @@ Return ONLY a JSON object, no other text:
 {"scores":[${Array(n).fill("0-5").join(",")}],"understanding":"high"|"medium"|"low","feedback":"3 to 5 sentences to the student in ${langName(v)}: one specific strength first, then the most important concrete fixes","notes":"1 or 2 sentences in ${langName(v)} for employers: how trustworthy this work looks and what the interview showed"}`;
   const chat = v.chat.map((c, i) => `Q${i + 1}: ${c.q}\nA${i + 1}: ${c.a}  (answered in ${c.sec || "?"} s, paste attempts blocked: ${c.pastes || 0})`).join("\n\n");
   const user = `${brief(info, v)}\n\n# GRADING NOTES (secret)\n${en(info.key) || "(none)"}\n\n# INTERVIEW\n${chat}`;
-  const text = await claude(env, system, user, 1000);
-  const o = parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-  const scores = (Array.isArray(o.scores) ? o.scores : []).slice(0, n).map(x => Math.max(0, Math.min(5, Math.round(+x || 0))));
-  if (scores.length !== n || !o.feedback) { const e = new Error("bad grade output"); e.code = "manager_error"; throw e; }
+  let o = null, text = "";
+  for (let attempt = 0; attempt < 2 && !o; attempt++) {
+    text = await claude(env, system, user, 1500);
+    o = readGrade(text, n);
+  }
+  if (!o) { const e = new Error("bad grade output: " + text.slice(0, 300)); e.code = "manager_error"; throw e; }
+  const scores = o.scores;
   const understanding = ["high", "medium", "low"].includes(o.understanding) ? o.understanding : "medium";
   const score = Math.round(scores.reduce((a, b) => a + b, 0) / (5 * n) * 100);
   const dec = score >= PASS && understanding !== "low" ? "accept" : "changes";
