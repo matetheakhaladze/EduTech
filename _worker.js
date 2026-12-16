@@ -340,13 +340,14 @@ Rules:
 - Topic: ${en(topic.title)}. Use only skills from these lesson goals: ${topic.units.map(u => u.goals).join("; ")}.
 - A motivated beginner must be able to finish it in about 20 minutes inside a plain text box, with no internet, no files and no tools. Code is typed into the box. Include everything needed (code with bugs, a small table of data, a short spec) in "material", at most 30 lines.
 - Keep it small: one clear problem, at most 3 deliverables, context of at most 2 short paragraphs.
+- Never tell the candidate to use any website, online editor, compiler, spreadsheet or other tool: during the exam only the exam page may be open. Ask them to reason about code by hand.
 - Invent a NEW, specific scenario with a fictional local business. Do not reuse this practice task: "${en(practice.title)}".
 - Make it fair for a motivated beginner who finished the lessons, with room for strong candidates to shine.
 - Exactly 5 grading criteria. The grading notes must contain the correct answers or what a strong answer contains, so another grader can score it.
 - Text in ${langName(lang)}; code, data and technical names in English.
 Return ONLY a JSON object:
 {"title":"...","company":"...","context":["paragraph 1","paragraph 2"],"deliver":["...","..."],"material":"text or code, may be empty","work_label":"what to type in the main box","code":true|false,"crit":[["name","what earns full points"],...5 items],"key":"grading notes with correct answers"}`;
-  return askJson(env, system, `Write the exam task now. Practice task in this topic, for style only:\n${en(practice.title)}\n${[].concat(practice.ctx || []).map(en).join("\n")}`, 12000,
+  return askJson(env, system, `Write the exam task now. For reference only, the practice task in this topic is called: "${en(practice.title)}". Write a different one.`, 12000,
     o => o.title && Array.isArray(o.context) && Array.isArray(o.crit) && o.crit.length >= 5 && o.key);
 }
 function examContext(x) {
