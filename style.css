@@ -207,3 +207,6 @@ video.pv.big{width:100%;height:auto;aspect-ratio:4/3}
 body.exam-mode #nav,body.exam-mode #me,body.exam-mode footer{display:none}
 @media(max-width:960px){.modes,.setup{grid-template-columns:minmax(0,1fr)}.learn{grid-template-columns:minmax(0,1fr)}.learn aside{position:static}}
 .wrap.band{padding-inline:max(4vw,16px)}
+label.inline:has(input[type=checkbox]){flex-wrap:nowrap;align-items:flex-start;font-weight:500}
+label.inline input[type=checkbox]{flex:none;margin-top:3px}
+.two h2:not(:first-child){margin-top:26px}
