@@ -200,7 +200,9 @@ async function claude(env, { system, messages, max, model }) {
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw err("manager_error", (d.error && d.error.message) || ("http " + r.status));
-  return (d.content || []).filter(c => c.type === "text").map(c => c.text).join("").trim();
+  const text = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("").trim();
+  if (!text) throw err("manager_error", "empty reply, stop_reason " + d.stop_reason + ", blocks " + (d.content || []).map(c => c.type).join(","));
+  return text;
 }
 const ask = (env, system, user, max, model) => claude(env, { system, messages: [{ role: "user", content: user }], max, model });
 /* Reads a JSON answer from Claude: strict first, then with line breaks removed */
@@ -212,12 +214,13 @@ function readJson(text) {
 }
 async function askJson(env, system, user, max, ok, model) {
   let text = "";
+  let last = null;
   for (let i = 0; i < 2; i++) {
-    text = await ask(env, system, user, max, model);
+    try { text = await ask(env, system, user, max, model); } catch (e) { last = e; continue; }
     const o = readJson(text);
     if (o && ok(o)) return o;
   }
-  throw err("manager_error", "bad output: " + text.slice(0, 200));
+  throw err("manager_error", last && !text ? last.message : "bad output: " + text.slice(0, 200));
 }
 const unquote = s => String(s || "").trim().replace(/^["“„]|["”“]$/g, "").slice(0, 1200);
 
@@ -274,7 +277,7 @@ Grade the student's work together with their interview answers.
 Return ONLY a JSON object, no other text:
 {"scores":[${Array(n).fill("0-5").join(",")}],"understanding":"high"|"medium"|"low","feedback":"3 to 5 sentences to the student in ${langName(v.lang)}: one specific strength first, then the most important concrete fixes"}`;
   const chat = v.chat.map((c, i) => `Q${i + 1}: ${c.q}\nA${i + 1}: ${c.a}  (answered in ${c.sec || "?"} s, paste attempts blocked: ${c.pastes || 0})`).join("\n\n");
-  const o = await askJson(env, system, `${brief(info, v)}\n\n# GRADING NOTES (secret)\n${en(info.key) || "(none)"}\n\n# INTERVIEW\n${chat}`, 1500,
+  const o = await askJson(env, system, `${brief(info, v)}\n\n# GRADING NOTES (secret)\n${en(info.key) || "(none)"}\n\n# INTERVIEW\n${chat}`, 6000,
     o => Array.isArray(o.scores) && o.scores.length >= n && o.feedback);
   const scores = o.scores.slice(0, n).map(x => num(x, 5));
   const understanding = ["high", "medium", "low"].includes(o.understanding) ? o.understanding : "medium";
@@ -342,7 +345,7 @@ Rules:
 - Text in ${langName(lang)}; code, data and technical names in English.
 Return ONLY a JSON object:
 {"title":"...","company":"...","context":["paragraph 1","paragraph 2"],"deliver":["...","..."],"material":"text or code, may be empty","work_label":"what to type in the main box","code":true|false,"crit":[["name","what earns full points"],...5 items],"key":"grading notes with correct answers"}`;
-  return askJson(env, system, `Write the exam task now. Practice task in this topic, for style only:\n${en(practice.title)}\n${[].concat(practice.ctx || []).map(en).join("\n")}`, 3500,
+  return askJson(env, system, `Write the exam task now. Practice task in this topic, for style only:\n${en(practice.title)}\n${[].concat(practice.ctx || []).map(en).join("\n")}`, 12000,
     o => o.title && Array.isArray(o.context) && Array.isArray(o.crit) && o.crit.length >= 5 && o.key);
 }
 function examContext(x) {
@@ -424,7 +427,7 @@ async function gradeExam(env, x) {
 Return ONLY JSON:
 {"scores":[5 integers 0-5],"interview":0-10,"integrity":"clean"|"minor"|"serious","feedback":"3 to 5 sentences to the candidate in ${langName(x.lang)}","strengths":["2 short items in ${langName(x.lang)}"],"improve":["2 short items in ${langName(x.lang)}"],"summary":"2 sentences for employers in ${langName(x.lang)}: what this candidate can do, based on the exam"}`;
   const chat = x.chat.map((c, i) => `Q${i + 1}: ${c.q}\nA${i + 1}: ${c.a || "(no answer)"}  (${c.sec || "?"} s, paste attempts blocked: ${c.pastes || 0})`).join("\n\n");
-  const o = await askJson(env, system, `${examContext(x)}\n\n# GRADING NOTES (secret)\n${x.task.key}\n\n# INTERVIEW\n${chat}\n\n# PROCTORING SUMMARY\n${integ.checks} AI checks of camera and screen. Issues: ${integ.flags.join("; ") || "none"}.`, 2000,
+  const o = await askJson(env, system, `${examContext(x)}\n\n# GRADING NOTES (secret)\n${x.task.key}\n\n# INTERVIEW\n${chat}\n\n# PROCTORING SUMMARY\n${integ.checks} AI checks of camera and screen. Issues: ${integ.flags.join("; ") || "none"}.`, 8000,
     o => Array.isArray(o.scores) && o.scores.length >= 5 && o.feedback);
   const scores = o.scores.slice(0, 5).map(x => num(x, 5)), interview = num(o.interview, 10);
   const score = Math.round(scores.reduce((a, b) => a + b, 0) / 25 * 65 + interview / 10 * 35);
