@@ -12,84 +12,239 @@
   "beg": "Beginner|დამწყები",
   "mid": "Intermediate|საშუალო"
  },
- "tasks": [
+ "subjects": [
   {
-   "id": "sup",
-   "f": 0,
-   "lvl": "beg",
-   "min": 45,
-   "co": "LinguaLeap|ლინგვალიპი",
-   "title": "Reply to three customer messages|უპასუხე მომხმარებლის სამ შეტყობინებას",
-   "sum": "A refund, a refusal and a lost password. Answer like a real support agent, following the company rules.|თანხის დაბრუნება, უარი და დაკარგული პაროლი. უპასუხე როგორც ნამდვილმა მხარდაჭერის თანამშრომელმა, კომპანიის წესების მიხედვით.",
-   "ctx": [
-    "LinguaLeap is a language-learning app from Tbilisi with 40,000 users. Both support agents are on holiday this week, so three messages from this morning are waiting for you. Your replies go out as \"LinguaLeap Support\", so write as the company, not as yourself.|ლინგვალიპი თბილისური ენების შესასწავლი აპია, რომელსაც 40 000 მომხმარებელი ჰყავს. ამ კვირაში მხარდაჭერის ორივე თანამშრომელი შვებულებაშია, ამიტომ დილით მოსული სამი შეტყობინება შენ გელოდება. პასუხები „ლინგვალიპის მხარდაჭერის“ სახელით გაიგზავნება, ამიტომ წერე კომპანიის სახელით და არა პირადად.",
-    "Read the company rules first. A good reply solves the problem, follows the rules even when the customer is angry, and tells the customer exactly what happens next.|ჯერ კომპანიის წესები წაიკითხე. კარგი პასუხი პრობლემას აგვარებს, წესებს იცავს მაშინაც კი, როცა მომხმარებელი გაბრაზებულია, და ზუსტად ეუბნება, რა მოხდება შემდეგ."
-   ],
-   "deliver": [
-    "A reply to each of the three customers, under 150 words each.|პასუხი სამივე მომხმარებელს, თითოეული 150 სიტყვაზე ნაკლები.",
-    "A one-line internal note for each case: its type (refund, bug or account) and whether a manager must see it.|თითოეულ საქმეზე ერთხაზიანი შიდა ჩანაწერი: ტიპი (თანხის დაბრუნება, ხარვეზი თუ ანგარიში) და სჭირდება თუ არა მენეჯერის ნახვა."
-   ],
-   "steps": [
-    "Read the rules. For each message, decide what the rule says before you write anything.|წაიკითხე წესები. თითოეულ შეტყობინებაზე ჯერ გადაწყვიტე, რას ამბობს წესი, და მერე დაიწყე წერა.",
-    "Start each reply with one sentence that shows you understand the problem.|ყოველი პასუხი დაიწყე ერთი წინადადებით, რომელიც აჩვენებს, რომ პრობლემა გესმის.",
-    "Give the decision clearly, then the exact next steps.|მკაფიოდ თქვი გადაწყვეტილება, შემდეგ ზუსტი შემდეგი ნაბიჯები.",
-    "Check each reply: under 150 words, signed, no promise the rules do not allow.|შეამოწმე თითოეული პასუხი: 150 სიტყვაზე ნაკლები, ხელმოწერილი, არ შეიცავს დაპირებას, რასაც წესები არ უშვებს.",
-    "Write the three internal notes.|დაწერე სამი შიდა ჩანაწერი."
-   ],
-   "res": {
-    "kind": "text",
-    "title": "Company rules and the three messages|კომპანიის წესები და სამი შეტყობინება",
-    "body": "COMPANY RULES\n1. Premium costs 19 GEL a month. A customer gets a full refund if they ask within 14 days of paying AND finished fewer than 5 lessons since paying.\n2. Refunds reach the same card in 3 to 5 working days.\n3. Known bug: Android app version 3.2 closes when the Georgian keyboard opens. Version 3.3 with the fix comes out next week. Until then, use the web version at app.lingualeap.ge.\n4. Never ask for a password. Never change the email of an account unless the request comes from that account's own email address.\n5. To cancel premium: Profile > Subscription > Cancel. Premium stays active until the end of the paid month.\n6. Every reply is under 150 words, polite, and signed \"LinguaLeap Support\".\n\nMESSAGE 1, from Ana (Android phone, app version 3.2)\n\"I paid 19 GEL YESTERDAY and your app closes every time I try to type!!! I did 2 lessons and now it's useless. I want my money back right now.\"\n\nMESSAGE 2, from Davit\n\"Hi, I bought premium 40 days ago and finished 23 lessons, but I don't really use it any more. Can I get my money back for this month? And please make sure you don't charge me again.\"\n\nMESSAGE 3, from Tamar, written from tamar.m@mail.ge\n\"My son Giorgi forgot his password and the reset email never arrives. His account email is giorgi.k2011@mail.ge. Can you just change the account email to mine so I can reset it?\"|კომპანიის წესები\n1. პრემიუმი თვეში 19 ლარი ღირს. მომხმარებელი სრულ თანხას იბრუნებს, თუ გადახდიდან 14 დღეში მოითხოვს და გადახდის შემდეგ 5 გაკვეთილზე ნაკლები გაიარა.\n2. თანხა იმავე ბარათზე 3-5 სამუშაო დღეში ბრუნდება.\n3. ცნობილი ხარვეზი: Android აპის 3.2 ვერსია იხურება, როცა ქართული კლავიატურა იხსნება. გამოსწორებული 3.3 ვერსია მომავალ კვირას გამოვა. მანამდე გამოიყენეთ ვებ ვერსია: app.lingualeap.ge.\n4. პაროლს არასდროს ვითხოვთ. ანგარიშის ელფოსტას არ ვცვლით, თუ მოთხოვნა იმავე ანგარიშის ელფოსტიდან არ მოდის.\n5. პრემიუმის გაუქმება: პროფილი > გამოწერა > გაუქმება. პრემიუმი გადახდილი თვის ბოლომდე მოქმედებს.\n6. ყოველი პასუხი 150 სიტყვაზე ნაკლებია, თავაზიანი და ხელმოწერილი: „ლინგვალიპის მხარდაჭერა“.\n\nშეტყობინება 1, ანასგან (Android ტელეფონი, აპის ვერსია 3.2)\n„გუშინ გადავიხადე 19 ლარი და აპი ყოველ ჯერზე იხურება, როცა წერას ვცდილობ!!! 2 გაკვეთილი გავიარე და ახლა გამოუსადეგარია. ფული ახლავე დამიბრუნეთ.“\n\nშეტყობინება 2, დავითისგან\n„გამარჯობა, პრემიუმი 40 დღის წინ ვიყიდე და 23 გაკვეთილი გავიარე, მაგრამ აღარ ვიყენებ. ამ თვის თანხას დამიბრუნებთ? და გთხოვთ, აღარ ჩამომაჭრათ.“\n\nშეტყობინება 3, თამარისგან, გამოგზავნილია tamar.m@mail.ge-დან\n„ჩემმა შვილმა გიორგიმ პაროლი დაავიწყდა და აღდგენის წერილი არ მოდის. მისი ანგარიშის ელფოსტაა giorgi.k2011@mail.ge. შეგიძლიათ ანგარიშის ელფოსტა ჩემით შეცვალოთ, რომ აღვადგინო?“"
-   },
-   "crit": [
-    [
-     "Correct decisions|სწორი გადაწყვეტილებები",
-     "Follows the rules: a refund for Ana, a polite no for Davit, no email change for Tamar.|იცავს წესებს: თანხის დაბრუნება ანასთვის, თავაზიანი უარი დავითისთვის, ელფოსტა არ იცვლება თამარისთვის."
-    ],
-    [
-     "Tone|ტონი",
-     "Calm, kind and respectful, even with the angry customer. No blame.|მშვიდი, თბილი და პატივისცემით სავსე, გაბრაზებულ მომხმარებელთანაც. ბრალდების გარეშე."
-    ],
-    [
-     "Next steps|შემდეგი ნაბიჯები",
-     "Each customer knows exactly what to do or what happens next.|თითოეულმა მომხმარებელმა ზუსტად იცის, რა გააკეთოს ან რა მოხდება შემდეგ."
-    ],
-    [
-     "Clear and short|მკაფიო და მოკლე",
-     "Under 150 words, easy to read, signed.|150 სიტყვაზე ნაკლები, ადვილად საკითხავი, ხელმოწერილი."
-    ],
-    [
-     "Internal notes|შიდა ჩანაწერები",
-     "The right type and the right escalation for each case.|სწორი ტიპი და სწორი გადაწყვეტილება მენეჯერზე გადაცემის შესახებ."
-    ]
-   ],
-   "q": [
-    {
-     "k": "r1",
-     "t": "long",
-     "req": true,
-     "label": "Reply to Ana|პასუხი ანას"
-    },
-    {
-     "k": "r2",
-     "t": "long",
-     "req": true,
-     "label": "Reply to Davit|პასუხი დავითს"
-    },
-    {
-     "k": "r3",
-     "t": "long",
-     "req": true,
-     "label": "Reply to Tamar|პასუხი თამარს"
-    },
-    {
-     "k": "notes",
-     "t": "long",
-     "req": true,
-     "label": "Internal notes, one line per case|შიდა ჩანაწერები, თითო ხაზი თითო საქმეზე"
-    }
+   "id": "cs",
+   "title": "Computer Science|კომპიუტერული მეცნიერება",
+   "sum": "Web, programming, databases and data.|ვები, პროგრამირება, მონაცემთა ბაზები და ანალიზი.",
+   "open": true,
+   "topics": [
+    "web",
+    "js",
+    "py",
+    "sql",
+    "data"
    ]
   },
+  {
+   "id": "biz",
+   "title": "Business and marketing|ბიზნესი და მარკეტინგი",
+   "sum": "Social media, sales and planning.|სოციალური მედია, გაყიდვები და დაგეგმვა.",
+   "open": false
+  },
+  {
+   "id": "service",
+   "title": "Customer service|მომხმარებელთა მომსახურება",
+   "sum": "Calm, clear answers to real customers.|მშვიდი, მკაფიო პასუხები ნამდვილ მომხმარებლებს.",
+   "open": false
+  },
+  {
+   "id": "design",
+   "title": "Design|დიზაინი",
+   "sum": "Posters, interfaces and brands.|პოსტერები, ინტერფეისები და ბრენდები.",
+   "open": false
+  },
+  {
+   "id": "fin",
+   "title": "Finance|ფინანსები",
+   "sum": "Budgets, prices and simple accounting.|ბიუჯეტები, ფასები და მარტივი ბუღალტერია.",
+   "open": false
+  },
+  {
+   "id": "lang",
+   "title": "Languages for work|ენები სამსახურისთვის",
+   "sum": "English and Georgian at work.|ინგლისური და ქართული სამსახურში.",
+   "open": false
+  }
+ ],
+ "topics": [
+  {
+   "id": "web",
+   "title": "Web pages: HTML and CSS|ვებგვერდები: HTML და CSS",
+   "icon": "</>",
+   "sum": "Build pages that work on phones and computers.|ააწყე გვერდები, რომლებიც ტელეფონზეც და კომპიუტერზეც მუშაობს.",
+   "practice": [
+    "web"
+   ],
+   "units": [
+    {
+     "t": "How a web page works|როგორ მუშაობს ვებგვერდი",
+     "goals": "what a browser does with an HTML file; tags and elements; the basic page skeleton (doctype, html, head, body); writing and opening a first page"
+    },
+    {
+     "t": "Text, links and images|ტექსტი, ბმულები და სურათები",
+     "goals": "headings h1-h6, paragraphs, lists, the a tag with href, the img tag with src and alt, why alt text matters"
+    },
+    {
+     "t": "Forms|ფორმები",
+     "goals": "form, input types (text, email, number), label linked with for/id, button, required, min and max"
+    },
+    {
+     "t": "CSS basics|CSS-ის საფუძვლები",
+     "goals": "linking a stylesheet, selectors (tag, class, id), color, font-size, margin and padding, the box model"
+    },
+    {
+     "t": "Layouts for phones|განლაგება ტელეფონისთვის",
+     "goals": "the viewport meta tag, max-width and centring, flexbox basics, a media query, testing at 360px"
+    }
+   ],
+   "exam": {
+    "min": 25,
+    "questions": 4,
+    "qsec": 180,
+    "price": 39
+   }
+  },
+  {
+   "id": "js",
+   "title": "JavaScript|JavaScript",
+   "icon": "JS",
+   "sum": "Make pages react: logic, functions and the DOM.|გვერდები გააცოცხლე: ლოგიკა, ფუნქციები და DOM.",
+   "practice": [
+    "js"
+   ],
+   "units": [
+    {
+     "t": "Variables and types|ცვლადები და ტიპები",
+     "goals": "let and const, numbers, strings, booleans, typeof, why \"5\" + 1 is \"51\", Number()"
+    },
+    {
+     "t": "Conditions and loops|პირობები და ციკლები",
+     "goals": "if/else, comparison with === versus assignment with =, &&, ||, for loops, while loops"
+    },
+    {
+     "t": "Functions|ფუნქციები",
+     "goals": "declaring functions, parameters, return, calling functions, operator precedence in formulas"
+    },
+    {
+     "t": "Arrays and objects|მასივები და ობიექტები",
+     "goals": "arrays, push, length, looping over arrays, objects with properties, a first look at map and filter"
+    },
+    {
+     "t": "JavaScript in the page|JavaScript გვერდზე",
+     "goals": "document.getElementById, input .value is always text, click events, changing textContent, simple validation"
+    }
+   ],
+   "exam": {
+    "min": 25,
+    "questions": 4,
+    "qsec": 180,
+    "price": 39
+   }
+  },
+  {
+   "id": "py",
+   "title": "Python|Python",
+   "icon": "Py",
+   "sum": "Automate boring work with simple, clean code.|მოსაწყენი სამუშაოს ავტომატიზაცია მარტივი, სუფთა კოდით.",
+   "practice": [
+    "py"
+   ],
+   "units": [
+    {
+     "t": "First steps|პირველი ნაბიჯები",
+     "goals": "print, variables, numbers and strings, input(), f-strings, running code online"
+    },
+    {
+     "t": "Decisions and loops|გადაწყვეტილებები და ციკლები",
+     "goals": "if/elif/else, comparison operators, for with range, looping over a list, while"
+    },
+    {
+     "t": "Lists and dictionaries|სიები და ლექსიკონები",
+     "goals": "lists, append, len, dictionaries, keys and values, a list of dictionaries"
+    },
+    {
+     "t": "Functions|ფუნქციები",
+     "goals": "def, parameters, return values, why functions should work for any input, small helper functions"
+    },
+    {
+     "t": "Working with data|მონაცემებთან მუშაობა",
+     "goals": "counting and summing by group with a dictionary, filtering, sorting, finding the maximum, handling an empty list"
+    }
+   ],
+   "exam": {
+    "min": 25,
+    "questions": 4,
+    "qsec": 180,
+    "price": 39
+   }
+  },
+  {
+   "id": "sql",
+   "title": "Databases and SQL|მონაცემთა ბაზები და SQL",
+   "icon": "DB",
+   "sum": "Ask a database questions and get exact answers.|დაუსვი მონაცემთა ბაზას კითხვები და მიიღე ზუსტი პასუხები.",
+   "practice": [
+    "sql"
+   ],
+   "units": [
+    {
+     "t": "What a database is|რა არის მონაცემთა ბაზა",
+     "goals": "tables, rows, columns, data types, the primary key, why not just a spreadsheet"
+    },
+    {
+     "t": "SELECT and WHERE|SELECT და WHERE",
+     "goals": "choosing columns, filtering rows with WHERE, AND/OR, LIKE, ORDER BY, LIMIT"
+    },
+    {
+     "t": "Counting and grouping|დათვლა და დაჯგუფება",
+     "goals": "COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING"
+    },
+    {
+     "t": "Joining tables|ცხრილების შეერთება",
+     "goals": "foreign keys, INNER JOIN, LEFT JOIN, finding rows with no match"
+    },
+    {
+     "t": "Changing data|მონაცემების შეცვლა",
+     "goals": "INSERT, UPDATE, DELETE, why a missing WHERE is dangerous"
+    }
+   ],
+   "exam": {
+    "min": 25,
+    "questions": 4,
+    "qsec": 180,
+    "price": 39
+   }
+  },
+  {
+   "id": "data",
+   "title": "Data analysis|მონაცემთა ანალიზი",
+   "icon": "▦",
+   "sum": "Turn messy tables into clear answers and advice.|არეული ცხრილები გადააქციე მკაფიო პასუხებად და რჩევებად.",
+   "practice": [
+    "data"
+   ],
+   "units": [
+    {
+     "t": "Tables and clean data|ცხრილები და სუფთა მონაცემები",
+     "goals": "rows and columns, duplicates, inconsistent names, missing values, why cleaning comes first"
+    },
+    {
+     "t": "Formulas|ფორმულები",
+     "goals": "SUM, AVERAGE, COUNT, cell references, a calculated column like qty times price"
+    },
+    {
+     "t": "Summaries|შეჯამებები",
+     "goals": "SUMIF and COUNTIF, pivot tables, grouping by category or by weekday"
+    },
+    {
+     "t": "Charts|დიაგრამები",
+     "goals": "choosing a bar or line chart, titles, axis labels, not misleading with scale"
+    },
+    {
+     "t": "From numbers to advice|რიცხვებიდან რჩევამდე",
+     "goals": "finding the insight, a recommendation backed by a number, writing for a busy manager"
+    }
+   ],
+   "exam": {
+    "min": 25,
+    "questions": 4,
+    "qsec": 180,
+    "price": 39
+   }
+  }
+ ],
+ "tasks": [
   {
    "id": "data",
    "f": 1,
@@ -189,79 +344,6 @@
    ]
   },
   {
-   "id": "mkt",
-   "f": 2,
-   "lvl": "beg",
-   "min": 120,
-   "co": "Satsuri Shoes|სატსური შუზი",
-   "title": "Plan a launch week on Instagram for Satsuri Shoes|დაგეგმე სატსური შუზის ინსტაგრამის სასტარტო კვირა",
-   "sum": "A new sneaker line for students, a 300 GEL budget and 7 days. Plan the posts, captions, budget and goals.|ახალი სპორტული ფეხსაცმელი სტუდენტებისთვის, 300 ლარი და 7 დღე. დაგეგმე პოსტები, ტექსტები, ბიუჯეტი და მიზნები.",
-   "ctx": [
-    "Satsuri Shoes is a family shoe shop on Rustaveli Avenue in Kutaisi. On 12 January they launch \"Satsuri Campus\", a sneaker line for students priced 89 to 129 GEL. Students get 15% off with a student ID. Their Instagram has 2,300 followers, mostly parents over 35, and the owner wants to reach people aged 15 to 22 in Kutaisi.|სატსური შუზი საოჯახო ფეხსაცმლის მაღაზიაა ქუთაისში, რუსთაველის გამზირზე. 12 იანვარს იწყებენ „სატსური კამპუსს“, სპორტული ფეხსაცმლის ხაზს სტუდენტებისთვის, ფასით 89-დან 129 ლარამდე. სტუდენტური ბარათით 15% ფასდაკლებაა. ინსტაგრამზე 2 300 გამომწერი ჰყავთ, ძირითადად 35 წელს გადაცილებული მშობლები, მფლობელს კი ქუთაისელ 15-22 წლის ახალგაზრდებთან მისვლა უნდა.",
-    "There is no designer and no agency: the owner's daughter takes photos on her phone and can post once a day. You have 300 GEL for paid ads for the whole week. Your plan must be something this shop can really do.|დიზაინერი და სააგენტო არ ჰყავთ: მფლობელის ქალიშვილი ტელეფონით იღებს ფოტოებს და დღეში ერთხელ შეუძლია დაპოსტვა. მთელი კვირის ფასიან რეკლამაზე 300 ლარი გაქვს. გეგმა ისეთი უნდა იყოს, რომ ამ მაღაზიამ ნამდვილად შეძლოს."
-   ],
-   "deliver": [
-    "A 7-day plan (12 to 18 January): format, idea and a Georgian caption for each day.|7 დღის გეგმა (12-18 იანვარი): ფორმატი, იდეა და ქართული ტექსტი ყოველი დღისთვის.",
-    "How you split the 300 GEL, and why.|როგორ გაანაწილე 300 ლარი და რატომ.",
-    "3 hashtags and 3 goals with numbers the shop can count.|3 ჰეშთეგი და 3 მიზანი რიცხვებით, რასაც მაღაზია დაითვლის."
-   ],
-   "steps": [
-    "Describe the audience in one sentence: age, where they spend time, what they care about.|ერთი წინადადებით აღწერე აუდიტორია: ასაკი, სად ატარებენ დროს, რა აინტერესებთ.",
-    "For each day choose a format (photo, reel or story) and an idea.|ყოველი დღისთვის აირჩიე ფორმატი (ფოტო, რილსი თუ სთორი) და იდეა.",
-    "Write each caption in Georgian, at most 220 characters, with a call to action.|დაწერე ყოველი ტექსტი ქართულად, მაქსიმუმ 220 სიმბოლო, მოწოდებით.",
-    "Split the 300 GEL between days or posts. The total must be exactly 300.|300 ლარი დღეებსა თუ პოსტებზე გაანაწილე. ჯამი ზუსტად 300 უნდა იყოს.",
-    "Set 3 goals with numbers and say how the shop will count each one.|დაისახე 3 მიზანი რიცხვებით და თქვი, როგორ დაითვლის მაღაზია თითოეულს."
-   ],
-   "crit": [
-    [
-     "Fits the audience|შეესაბამება აუდიტორიას",
-     "Ideas and words speak to 15 to 22 year olds in Kutaisi.|იდეები და სიტყვები ქუთაისელ 15-22 წლის ახალგაზრდებს ელაპარაკება."
-    ],
-    [
-     "Captions|ტექსტები",
-     "Clear Georgian, the right offer (15% with a student ID, 89 to 129 GEL), a call to action.|მკაფიო ქართული, სწორი შეთავაზება (15% სტუდენტური ბარათით, 89-129 ლარი), მოწოდება."
-    ],
-    [
-     "Budget|ბიუჯეტი",
-     "Adds up to exactly 300 GEL and the split is explained.|ჯამი ზუსტად 300 ლარია და განაწილება ახსნილია."
-    ],
-    [
-     "Measurable goals|გაზომვადი მიზნები",
-     "Numbers the shop can actually count.|რიცხვები, რასაც მაღაზია ნამდვილად დაითვლის."
-    ],
-    [
-     "Realistic|რეალისტური",
-     "One person with a phone can do it in a week.|ერთი ადამიანი ტელეფონით ერთ კვირაში შეძლებს."
-    ]
-   ],
-   "q": [
-    {
-     "k": "plan",
-     "t": "long",
-     "req": true,
-     "label": "Your 7-day plan: day, format, idea, caption|შენი 7 დღის გეგმა: დღე, ფორმატი, იდეა, ტექსტი"
-    },
-    {
-     "k": "budget",
-     "t": "long",
-     "req": true,
-     "label": "How you split the 300 GEL, and why|როგორ გაანაწილე 300 ლარი და რატომ"
-    },
-    {
-     "k": "goals",
-     "t": "long",
-     "req": true,
-     "label": "3 hashtags and 3 measurable goals|3 ჰეშთეგი და 3 გაზომვადი მიზანი"
-    },
-    {
-     "k": "link",
-     "t": "url",
-     "req": false,
-     "label": "Optional: link to a Canva or Google Docs version|არასავალდებულო: ბმული Canva-ს ან Google Docs-ის ვერსიაზე"
-    }
-   ]
-  },
-  {
    "id": "web",
    "f": 3,
    "lvl": "mid",
@@ -333,6 +415,229 @@
      "t": "long",
      "req": true,
      "label": "Note to Bagrati Books: what you built, one problem you solved, what you would add next|წერილი ბაგრატი ბუქსს: რა ააწყვე, რა პრობლემა გადაჭერი, რას დაამატებდი შემდეგ"
+    }
+   ]
+  },
+  {
+   "id": "js",
+   "f": 3,
+   "lvl": "beg",
+   "min": 60,
+   "code": true,
+   "co": "Rioni Coffee|რიონი ქოფი",
+   "title": "Fix the bill splitter on Rioni Coffee's website|გაასწორე ანგარიშის გამყოფი რიონი ქოფის საიტზე",
+   "sum": "A small JavaScript calculator shows wrong amounts. Find every bug, fix it, explain it and prove it works with tests.|პატარა JavaScript კალკულატორი არასწორ თანხებს აჩვენებს. იპოვე ყველა შეცდომა, გაასწორე, ახსენი და ტესტებით დაამტკიცე, რომ მუშაობს.",
+   "ctx": [
+    "Rioni Coffee's website has a \"split the bill\" calculator: a customer types the total, the number of people and the tip in percent, and the page shows how much each person pays. Customers say the numbers are wrong. For a 45 GEL bill, 3 people and a 10% tip, each person should pay 16.50 GEL.|რიონი ქოფის საიტზე არის „ანგარიშის გაყოფის“ კალკულატორი: მომხმარებელი წერს ჯამს, ადამიანების რაოდენობას და ჩაის ფულს პროცენტებში, გვერდი კი აჩვენებს, რამდენს იხდის თითოეული. მომხმარებლები ამბობენ, რომ რიცხვები არასწორია. 45 ლარიანი ანგარიშისთვის, 3 ადამიანისთვის და 10% ჩაის ფულისთვის თითოეულმა 16.50 ლარი უნდა გადაიხადოს.",
+    "The developer who wrote it has left. The code is below. There are several separate bugs. Find all of them, fix the code, and explain each one so the owner understands what was wrong. You can test in the browser console or on a site like jsfiddle.net or codepen.io.|კოდის ავტორი წავიდა. კოდი ქვემოთაა. მასში რამდენიმე ცალკეული შეცდომაა. იპოვე ყველა, გაასწორე კოდი და თითოეული ისე ახსენი, რომ მფლობელს გაუგოს, რა იყო არასწორი. ტესტირება შეგიძლია ბრაუზერის კონსოლში ან ისეთ საიტზე, როგორიცაა jsfiddle.net ან codepen.io."
+   ],
+   "deliver": [
+    "The fixed code.|გასწორებული კოდი.",
+    "A list of every bug: what was wrong, why it gave a wrong result, and how you fixed it.|ყველა შეცდომის სია: რა იყო არასწორი, რატომ იძლეოდა არასწორ შედეგს და როგორ გაასწორე.",
+    "At least 3 test cases with the input and the expected result, including the 45 GEL example and an invalid input.|მინიმუმ 3 ტესტი შემავალი მონაცემებით და მოსალოდნელი შედეგით, მათ შორის 45 ლარის მაგალითი და არასწორი მონაცემი."
+   ],
+   "steps": [
+    "Read the code line by line and work out by hand what it does for 45, 3 and 10.|წაიკითხე კოდი ხაზ-ხაზ და ხელით გამოთვალე, რას აკეთებს 45, 3 და 10-ისთვის.",
+    "Run it and compare with the expected 16.50.|გაუშვი და შეადარე მოსალოდნელ 16.50-ს.",
+    "Fix one bug at a time and test again after each fix.|გაასწორე თითო შეცდომა და ყოველი გასწორების შემდეგ თავიდან გატესტე.",
+    "Think about bad input: 0 people, an empty field, a negative number.|იფიქრე არასწორ მონაცემებზე: 0 ადამიანი, ცარიელი ველი, უარყოფითი რიცხვი.",
+    "Write the bug list and the tests.|დაწერე შეცდომების სია და ტესტები."
+   ],
+   "res": {
+    "kind": "text",
+    "title": "The code (bill.js)|კოდი (bill.js)",
+    "body": "function splitBill(total, people, tipPercent) {\n  const tip = total * tipPercent;\n  const perPerson = total + tip / people;\n  return perPerson.toFixed(2);\n}\n\nfunction onCalculate() {\n  const total = document.getElementById(\"total\").value;\n  const people = document.getElementById(\"people\").value;\n  const tip = document.getElementById(\"tip\").value;\n  if (people = 0) {\n    show(\"Enter the number of people\");\n    return;\n  }\n  show(\"Each person pays \" + splitBill(total, people, tip) + \" GEL\");\n}|function splitBill(total, people, tipPercent) {\n  const tip = total * tipPercent;\n  const perPerson = total + tip / people;\n  return perPerson.toFixed(2);\n}\n\nfunction onCalculate() {\n  const total = document.getElementById(\"total\").value;\n  const people = document.getElementById(\"people\").value;\n  const tip = document.getElementById(\"tip\").value;\n  if (people = 0) {\n    show(\"Enter the number of people\");\n    return;\n  }\n  show(\"Each person pays \" + splitBill(total, people, tip) + \" GEL\");\n}"
+   },
+   "crit": [
+    [
+     "Finds the bugs|პოულობს შეცდომებს",
+     "Finds all four: the percent, the order of operations, = instead of ===, text instead of numbers.|პოულობს ოთხივეს: პროცენტი, მოქმედებების რიგი, = ===-ის ნაცვლად, ტექსტი რიცხვის ნაცვლად."
+    ],
+    [
+     "Correct fix|სწორი გასწორება",
+     "The fixed code gives 16.50 for the example and handles bad input.|გასწორებული კოდი მაგალითისთვის 16.50-ს იძლევა და არასწორ მონაცემებს უმკლავდება."
+    ],
+    [
+     "Clear explanations|მკაფიო ახსნა",
+     "Each bug is explained in plain words.|თითოეული შეცდომა მარტივი სიტყვებითაა ახსნილი."
+    ],
+    [
+     "Tests|ტესტები",
+     "At least 3 useful tests with expected results.|მინიმუმ 3 სასარგებლო ტესტი მოსალოდნელი შედეგით."
+    ],
+    [
+     "Code quality|კოდის ხარისხი",
+     "Readable, no new bugs, sensible names.|იკითხება, ახალი შეცდომების გარეშე, გასაგები სახელები."
+    ]
+   ],
+   "q": [
+    {
+     "k": "code",
+     "t": "code",
+     "req": true,
+     "label": "Your fixed code|შენი გასწორებული კოდი"
+    },
+    {
+     "k": "bugs",
+     "t": "long",
+     "req": true,
+     "label": "Every bug: what, why, how you fixed it|ყველა შეცდომა: რა, რატომ, როგორ გაასწორე"
+    },
+    {
+     "k": "tests",
+     "t": "long",
+     "req": true,
+     "label": "Your test cases with expected results|შენი ტესტები მოსალოდნელი შედეგებით"
+    }
+   ]
+  },
+  {
+   "id": "py",
+   "f": 3,
+   "lvl": "beg",
+   "min": 60,
+   "code": true,
+   "co": "Imereti Agro|იმერეთი აგრო",
+   "title": "Write a delivery report in Python for Imereti Agro|დაწერე მიწოდების ანგარიში Python-ზე იმერეთი აგროსთვის",
+   "sum": "Turn a list of fruit-box orders into a short report: revenue, boxes per city, cancellations and the top city.|ხილის ყუთების შეკვეთების სიიდან გააკეთე მოკლე ანგარიში: შემოსავალი, ყუთები ქალაქების მიხედვით, გაუქმებები და საუკეთესო ქალაქი.",
+   "ctx": [
+    "Imereti Agro delivers boxes of fruit from Kutaisi to nearby towns. Every evening the manager counts the day's orders by hand, and it takes an hour. She wants a small Python function that does it in a second.|იმერეთი აგრო ქუთაისიდან ახლომდებარე ქალაქებში ხილის ყუთებს აწვდის. ყოველ საღამოს მენეჯერი დღის შეკვეთებს ხელით ითვლის და ამას ერთი საათი სჭირდება. მას სურს პატარა Python ფუნქცია, რომელიც ამას ერთ წამში გააკეთებს.",
+    "Write a function report(orders) that works for any list in this format, not only today's. Only orders with status \"delivered\" count towards revenue and boxes. If you do not have Python installed, use an online editor such as programiz.com/python-programming/online-compiler.|დაწერე ფუნქცია report(orders), რომელიც ამ ფორმატის ნებისმიერ სიაზე იმუშავებს და არა მხოლოდ დღევანდელზე. შემოსავალსა და ყუთებში მხოლოდ \"delivered\" სტატუსის შეკვეთები ითვლება. თუ Python დაყენებული არ გაქვს, გამოიყენე ონლაინ რედაქტორი, მაგალითად programiz.com/python-programming/online-compiler."
+   ],
+   "deliver": [
+    "The function report(orders) and the code that calls it.|ფუნქცია report(orders) და კოდი, რომელიც მას იძახებს.",
+    "The output when you run it on today's orders.|შედეგი, როცა დღევანდელ შეკვეთებზე გაუშვებ.",
+    "A short note: how your function works and what it does with an empty list.|მოკლე ახსნა: როგორ მუშაობს ფუნქცია და რას აკეთებს ცარიელ სიასთან."
+   ],
+   "steps": [
+    "Copy today's orders into your editor.|დააკოპირე დღევანდელი შეკვეთები რედაქტორში.",
+    "Loop over the orders and skip the ones that are not delivered.|გაიარე შეკვეთები ციკლით და გამოტოვე ის, რაც არ არის მიწოდებული.",
+    "Add up revenue (boxes × price) and boxes per city in a dictionary.|დაითვალე შემოსავალი (ყუთები × ფასი) და ყუთები ქალაქების მიხედვით ლექსიკონში.",
+    "Count the cancelled orders and find the city with the most boxes.|დაითვალე გაუქმებული შეკვეთები და იპოვე ქალაქი ყველაზე მეტი ყუთით.",
+    "Return the results and print them clearly. Test with an empty list too.|დააბრუნე შედეგები და გასაგებად დაბეჭდე. ცარიელ სიაზეც გატესტე."
+   ],
+   "res": {
+    "kind": "text",
+    "title": "Today's orders (orders.py)|დღევანდელი შეკვეთები (orders.py)",
+    "body": "orders = [\n    {\"id\": 1, \"city\": \"Kutaisi\", \"boxes\": 3, \"price\": 25, \"status\": \"delivered\"},\n    {\"id\": 2, \"city\": \"Zestaponi\", \"boxes\": 2, \"price\": 25, \"status\": \"delivered\"},\n    {\"id\": 3, \"city\": \"Kutaisi\", \"boxes\": 5, \"price\": 22, \"status\": \"delivered\"},\n    {\"id\": 4, \"city\": \"Samtredia\", \"boxes\": 1, \"price\": 25, \"status\": \"cancelled\"},\n    {\"id\": 5, \"city\": \"Tskaltubo\", \"boxes\": 4, \"price\": 22, \"status\": \"delivered\"},\n    {\"id\": 6, \"city\": \"Kutaisi\", \"boxes\": 2, \"price\": 25, \"status\": \"cancelled\"},\n    {\"id\": 7, \"city\": \"Zestaponi\", \"boxes\": 6, \"price\": 20, \"status\": \"delivered\"},\n    {\"id\": 8, \"city\": \"Samtredia\", \"boxes\": 3, \"price\": 25, \"status\": \"delivered\"},\n    {\"id\": 9, \"city\": \"Kutaisi\", \"boxes\": 1, \"price\": 25, \"status\": \"pending\"},\n    {\"id\": 10, \"city\": \"Tskaltubo\", \"boxes\": 2, \"price\": 25, \"status\": \"delivered\"},\n    {\"id\": 11, \"city\": \"Zestaponi\", \"boxes\": 3, \"price\": 22, \"status\": \"cancelled\"},\n    {\"id\": 12, \"city\": \"Kutaisi\", \"boxes\": 4, \"price\": 22, \"status\": \"delivered\"},\n]|orders = [\n    {\"id\": 1, \"city\": \"Kutaisi\", \"boxes\": 3, \"price\": 25, \"status\": \"delivered\"},\n    {\"id\": 2, \"city\": \"Zestaponi\", \"boxes\": 2, \"price\": 25, \"status\": \"delivered\"},\n    {\"id\": 3, \"city\": \"Kutaisi\", \"boxes\": 5, \"price\": 22, \"status\": \"delivered\"},\n    {\"id\": 4, \"city\": \"Samtredia\", \"boxes\": 1, \"price\": 25, \"status\": \"cancelled\"},\n    {\"id\": 5, \"city\": \"Tskaltubo\", \"boxes\": 4, \"price\": 22, \"status\": \"delivered\"},\n    {\"id\": 6, \"city\": \"Kutaisi\", \"boxes\": 2, \"price\": 25, \"status\": \"cancelled\"},\n    {\"id\": 7, \"city\": \"Zestaponi\", \"boxes\": 6, \"price\": 20, \"status\": \"delivered\"},\n    {\"id\": 8, \"city\": \"Samtredia\", \"boxes\": 3, \"price\": 25, \"status\": \"delivered\"},\n    {\"id\": 9, \"city\": \"Kutaisi\", \"boxes\": 1, \"price\": 25, \"status\": \"pending\"},\n    {\"id\": 10, \"city\": \"Tskaltubo\", \"boxes\": 2, \"price\": 25, \"status\": \"delivered\"},\n    {\"id\": 11, \"city\": \"Zestaponi\", \"boxes\": 3, \"price\": 22, \"status\": \"cancelled\"},\n    {\"id\": 12, \"city\": \"Kutaisi\", \"boxes\": 4, \"price\": 22, \"status\": \"delivered\"},\n]"
+   },
+   "crit": [
+    [
+     "Correct results|სწორი შედეგები",
+     "Revenue, boxes per city, cancellations and top city are right.|შემოსავალი, ყუთები ქალაქებით, გაუქმებები და საუკეთესო ქალაქი სწორია."
+    ],
+    [
+     "Works for any list|მუშაობს ნებისმიერ სიაზე",
+     "No hard-coded numbers; an empty list does not crash.|რიცხვები ხელით არ წერია; ცარიელ სიაზე არ ფუჭდება."
+    ],
+    [
+     "Clean Python|სუფთა Python",
+     "Readable names, a real function with return, no repeated code.|გასაგები სახელები, ნამდვილი ფუნქცია return-ით, განმეორებული კოდის გარეშე."
+    ],
+    [
+     "Clear output|მკაფიო შედეგი",
+     "The printed report is easy for the manager to read.|დაბეჭდილი ანგარიში მენეჯერისთვის ადვილად იკითხება."
+    ],
+    [
+     "Explanation|ახსნა",
+     "The note explains the approach in plain words.|ახსნა მიდგომას მარტივი სიტყვებით აღწერს."
+    ]
+   ],
+   "q": [
+    {
+     "k": "code",
+     "t": "code",
+     "req": true,
+     "label": "Your Python code|შენი Python კოდი"
+    },
+    {
+     "k": "output",
+     "t": "long",
+     "req": true,
+     "label": "The output on today's orders|შედეგი დღევანდელ შეკვეთებზე"
+    },
+    {
+     "k": "note",
+     "t": "long",
+     "req": true,
+     "label": "How it works, and what happens with an empty list|როგორ მუშაობს და რა ხდება ცარიელ სიასთან"
+    }
+   ]
+  },
+  {
+   "id": "sql",
+   "f": 3,
+   "lvl": "beg",
+   "min": 60,
+   "code": true,
+   "co": "Bagrati Books|ბაგრატი ბუქსი",
+   "title": "Answer the owner's questions with SQL at Bagrati Books|უპასუხე მფლობელის კითხვებს SQL-ით ბაგრატი ბუქსში",
+   "sum": "Two tables, five business questions. Write a query for each and report the answers.|ორი ცხრილი, ხუთი ბიზნეს კითხვა. დაწერე მოთხოვნა თითოეულისთვის და უპასუხე.",
+   "ctx": [
+    "Bagrati Books started keeping its books and sales in a small database. The owner wants answers before ordering new stock for January, but she does not know SQL.|ბაგრატი ბუქსმა წიგნებისა და გაყიდვების პატარა მონაცემთა ბაზაში შენახვა დაიწყო. მფლობელს იანვრის მარაგის შეკვეთამდე პასუხები სჭირდება, მაგრამ SQL არ იცის.",
+    "There are two tables: books(id, title, author, genre, price) and sales(id, book_id, qty, sold_on). Download the setup script, paste it into an online SQL editor such as sqliteonline.com, run it, then write one query for each question.|ორი ცხრილია: books(id, title, author, genre, price) და sales(id, book_id, qty, sold_on). ჩამოტვირთე სკრიპტი, ჩასვი ონლაინ SQL რედაქტორში, მაგალითად sqliteonline.com-ზე, გაუშვი და თითოეულ კითხვაზე დაწერე ერთი მოთხოვნა."
+   ],
+   "deliver": [
+    "1. How many copies were sold in total?|1. ჯამში რამდენი ეგზემპლარი გაიყიდა?",
+    "2. Revenue (qty × price) per genre, highest first.|2. შემოსავალი (qty × price) ჟანრების მიხედვით, კლებადობით.",
+    "3. The best-selling book by copies.|3. ყველაზე გაყიდვადი წიგნი ეგზემპლარების მიხედვით.",
+    "4. Books that were never sold.|4. წიგნები, რომლებიც არასდროს გაყიდულა.",
+    "5. Total revenue in December 2026.|5. ჯამური შემოსავალი 2026 წლის დეკემბერში."
+   ],
+   "steps": [
+    "Run the setup script and look at both tables with SELECT *.|გაუშვი სკრიპტი და ორივე ცხრილი SELECT *-ით ნახე.",
+    "Questions 1 and 5 need SUM; 5 also needs a date filter.|1 და 5 კითხვებს SUM სჭირდება; 5-ს თარიღის ფილტრიც.",
+    "Questions 2 and 3 need a JOIN and GROUP BY.|2 და 3 კითხვებს JOIN და GROUP BY სჭირდება.",
+    "Question 4 needs a LEFT JOIN or NOT IN.|4 კითხვას LEFT JOIN ან NOT IN სჭირდება.",
+    "Write each query with its result, then a one-line tip for the owner.|დაწერე ყოველი მოთხოვნა შედეგით, ბოლოს კი ერთხაზიანი რჩევა მფლობელს."
+   ],
+   "res": {
+    "kind": "file",
+    "name": "bookshop.sql",
+    "mime": "text/plain",
+    "title": "Setup script for the database|მონაცემთა ბაზის სკრიპტი",
+    "body": "CREATE TABLE books(id INTEGER PRIMARY KEY, title TEXT, author TEXT, genre TEXT, price REAL);\nCREATE TABLE sales(id INTEGER PRIMARY KEY, book_id INTEGER, qty INTEGER, sold_on TEXT);\nINSERT INTO books VALUES\n(1,'The Little Prince','Saint-Exupery','novel',18),\n(2,'Harry Potter 1','Rowling','fantasy',32),\n(3,'The Hobbit','Tolkien','fantasy',28),\n(4,'Data for Beginners','Kvaratskhelia','science',40),\n(5,'Knight in the Panther''s Skin','Rustaveli','poetry',35),\n(6,'Dune','Herbert','sci-fi',30),\n(7,'Python Crash Course','Matthes','science',55),\n(8,'Kutaisi Stories','Beridze','novel',22);\nINSERT INTO sales VALUES\n(1,1,3,'2026-11-03'),\n(2,2,1,'2026-11-05'),\n(3,5,2,'2026-11-09'),\n(4,3,2,'2026-11-14'),\n(5,1,1,'2026-11-20'),\n(6,7,1,'2026-11-25'),\n(7,2,4,'2026-12-01'),\n(8,6,2,'2026-12-02'),\n(9,1,2,'2026-12-04'),\n(10,5,1,'2026-12-06'),\n(11,3,1,'2026-12-08'),\n(12,2,2,'2026-12-10'),\n(13,4,1,'2026-12-11'),\n(14,6,1,'2026-12-12'),\n(15,1,4,'2026-12-14');\n"
+   },
+   "crit": [
+    [
+     "Correct answers|სწორი პასუხები",
+     "The five numbers and names are right.|ხუთივე რიცხვი და სახელი სწორია."
+    ],
+    [
+     "Correct SQL|სწორი SQL",
+     "Each query really answers its question and would work on new data.|ყოველი მოთხოვნა ნამდვილად პასუხობს კითხვას და ახალ მონაცემებზეც იმუშავებს."
+    ],
+    [
+     "Joins and grouping|შეერთება და დაჯგუფება",
+     "Uses JOIN, GROUP BY and filtering properly.|სწორად იყენებს JOIN-ს, GROUP BY-ს და ფილტრებს."
+    ],
+    [
+     "Readable|იკითხება",
+     "Queries are formatted and easy to follow.|მოთხოვნები დაფორმატებულია და ადვილად გასაგებია."
+    ],
+    [
+     "Advice|რჩევა",
+     "One useful tip for the owner based on the results.|ერთი სასარგებლო რჩევა მფლობელს შედეგებზე დაყრდნობით."
+    ]
+   ],
+   "q": [
+    {
+     "k": "queries",
+     "t": "code",
+     "req": true,
+     "label": "Your 5 queries, numbered|შენი 5 მოთხოვნა, დანომრილი"
+    },
+    {
+     "k": "answers",
+     "t": "long",
+     "req": true,
+     "label": "The 5 answers|5 პასუხი"
+    },
+    {
+     "k": "tip",
+     "t": "long",
+     "req": true,
+     "label": "One tip for the owner|ერთი რჩევა მფლობელს"
     }
    ]
   }
