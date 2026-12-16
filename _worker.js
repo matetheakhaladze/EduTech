@@ -218,7 +218,8 @@ async function spend(env, userId) {
 }
 function brief(info, v) {
   const L = s => en(s);
-  const res = info.res ? (info.res.kind === "file" ? `The student received a data file (${info.res.name}).` : "Material given to the student:\n" + L(info.res.body)) : "";
+  const res = info.res ? (info.res.kind === "file" ? `The student received a data file (${info.res.name}).` : "Material given to the student:\n" + L(info.res.body)
+    + (v.lang !== "en" && ka(info.res.body) !== L(info.res.body) ? "\n\nThe same material as the student saw it, in Georgian:\n" + ka(info.res.body) : "")) : "";
   const qs = info.q || postedQ(info);
   const answers = qs.map(q => `### ${L(q.label)}\n${v.ans[q.k] || "(empty)"}`).join("\n\n");
   const t = v.trace || {};
@@ -238,7 +239,7 @@ ${answers}
 ${v.file ? `\n(The student also attached a file: ${v.file.name})` : ""}
 
 # WORK TRACE (measured in the browser)
-Time from first keystroke to submit: ${t.min || 0} min. Characters typed: ${t.typed || 0}. Characters pasted: ${t.pasted || 0} in ${t.pastes || 0} pastes. Time spent away from the page: ${t.away || 0} min.`;
+${v.lang !== "en" ? "Note: the student worked in Georgian. Georgian forms of names, signatures and phrases from the material (for example the Georgian company signature) are fully correct.\n" : ""}Time from first keystroke to submit: ${t.min || 0} min. Characters typed: ${t.typed || 0}. Characters pasted: ${t.pasted || 0} in ${t.pastes || 0} pastes. Time spent away from the page: ${t.away || 0} min.`;
 }
 const langName = v => v.lang === "en" ? "English" : "Georgian (ქართული)";
 const who_ = info => `You are "the Manager", an experienced, friendly manager at ${en(info.co)} in Kutaisi, Georgia. On EduTech, school students do practice job tasks; you review their work like a real first manager would.`;
@@ -257,7 +258,7 @@ Rules for this message:
 Output only the question.`;
   const prev = v.chat.filter(c => c.a).map((c, i) => `Q${i + 1}: ${c.q}\nA${i + 1}: ${c.a}`).join("\n\n");
   const user = `${brief(info, v)}\n\n# GRADING NOTES (secret)\n${en(info.key) || "(none)"}\n\n${prev ? "# INTERVIEW SO FAR\n" + prev + "\n\n" : ""}Write question ${n} of ${QUESTIONS}.`;
-  return (await claude(env, system, user, 300)).replace(/^["“„]|["”“]$/g, "").slice(0, 600);
+  return (await claude(env, system, user, 800)).trim().replace(/^["“„]|["”“]$/g, "").slice(0, 1200);
 }
 
 /* Reads the grading reply. Strict JSON first; if the model added stray text or line breaks, pull the fields out one by one. */
