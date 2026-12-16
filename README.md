@@ -1,67 +1,54 @@
 # EduTech
 
-Do the job before you get the job.
+Job-readiness platform for TechSpark 2026 (team EduTech, Kutaisi).
 
-EduTech is a TechSpark 2026 prototype (education theme). School students anywhere in Georgia complete small, real-feeling tasks from companies in different fields, get a score and feedback from a reviewer, and build a portfolio that employers can browse.
+Students do real work tasks written for small businesses. After handing in, an **AI Manager** (Claude) reads the work and interviews the student with 3 questions about their own work (pasting is blocked), then scores it on 5 criteria. 70% or more with real understanding gives a certificate with an ID anyone can verify. Employers watch submissions and interviews live, read the scores and notes, post their own tasks and invite students.
 
-Live demo: https://edutech-aoi.pages.dev
-
-## What works in the demo
-
-The whole loop works, in one browser, with no server:
-
-1. **Sign up** as a student (name, school, city, grade), or press **Try the demo account** to load Luka, a student with 9 scored shifts. A real student can edit their profile later (**Edit profile** on the profile page).
-2. **Do a shift**: punch in (a real timer starts), tick the checklist, write the answer, submit. The draft is saved as you type. A started shift can be cancelled (two clicks, so it is not lost by accident).
-3. **Answer one follow-up question** from the "manager" about your own answer, in about two minutes, with pasting switched off. The half-written answer survives a language switch or a reload.
-4. **Review desk**: a person scores the work by hand on three things (checklist 40, quality 40, communication 20) and writes feedback.
-5. **Profile**: print or save it as a PDF. Stats, skills, badges, activity and certificates are all calculated from the scored work. Two scored shifts in one field with an average of 70 or more give a certificate with an ID.
-6. **For employers**: browse candidates, invite a student (the invite shows up on their profile), verify a certificate ID, and post a new task that appears on the task board.
-
-The site opens in Georgian and light mode. Use the buttons in the top right to switch to English or dark mode.
-
-The companies and the sample candidates are made up. Everything a visitor creates is saved only in that browser (localStorage), so a phone and a laptop do not see each other's data.
-
-## How we handle "the student just asked an AI"
-
-There is no AI detector. Instead the reviewer and the employer see how the work was done:
-
-- **Follow-up question**: after submitting, the student explains one part of their own answer in their own words, on a short clock, without paste.
-- **Work trace**: time taken, share typed vs pasted, how many times the student left the tab. It is shown, not judged automatically.
-- **Personal numbers**: tasks with numbers (sales, survey, budget) give every student slightly different numbers, so answers cannot be passed around.
-- **Done in class**: the reviewer can mark a shift as supervised by a teacher.
-- **The score is a filter, not the hiring decision**: the last step is a paid trial task or an interview with the employer.
+Live: https://edutech-aoi.pages.dev
 
 ## Files
 
-No build step, no frameworks. Five files:
+| File | What it is |
+| --- | --- |
+| `index.html` | The page shell |
+| `style.css` | All styles (light and dark) |
+| `app.js` | The whole interface: pages, forms, interview chat, live refresh |
+| `tasks.json` | The 4 built-in tasks, all text as `English\|Georgian` |
+| `_worker.js` | The backend: accounts, submissions, the AI Manager, certificates |
 
-| File | What it holds |
-|------|---------------|
-| `index.html` | The page skeleton: header, main area, footer |
-| `style.css` | All styles, light and dark colours, mobile and print layout |
-| `data.js` | All content: fields, tasks, certificates, follow-up questions, the demo student, sample candidates |
-| `app.js` | Logic: saved data, page views, the shift flow, profile numbers, routing |
-| `review.js` | **Temporary.** The Review desk, where all grading is done by hand |
+No build step and no frameworks. The frontend is plain HTML/CSS/JS.
 
-### Grading (`review.js`)
+## How the backend runs
 
-Nothing is scored automatically. On the Review desk a person types the three scores and the feedback. Two helpers are there if wanted:
+Cloudflare Pages runs `_worker.js` for every `/api/...` request ("advanced mode"). It needs:
 
-- Each submission has a ready text to paste into any AI chat for a second opinion. The person still types the final score.
-- **Download submissions** saves a JSON file. Fill in the `g` part of each submission (`c` 0-40, `q` 0-40, `m` 0-20, `fb` feedback, `by` reviewer name) and bring it back with **Load graded file**. This is how to grade on another computer.
+1. A **D1 database** bound to the Pages project with the variable name `DB`
+   (Settings > Bindings). Tables and demo data are created automatically on first use.
+2. A **secret** `ANTHROPIC_API_KEY` (Settings > Variables and Secrets, type Secret).
+   Without it everything works except the Manager, which says it is not connected.
+3. Optional: `MANAGER_MODEL` to use another Claude model (default `claude-sonnet-5-5`).
 
-When real grading is built, delete `review.js`, its `<script>` line in `index.html` and the "Review desk" link in `app.js`.
+Deploy: zip the 5 files and upload them on the project's "Create deployment" page, or `npx wrangler pages deploy .`.
 
-### Editing content
+## Demo accounts (password `demo1234`)
 
-Every piece of text in `data.js` is written as `"English|Georgian"`. Change either half and both languages stay in sync. To add a task, copy one object in the `TASKS` list and edit it.
+- `giorgi@edutech.ge`: new student, use this for a live demo
+- `luka@edutech.ge`: student with an accepted task and a certificate
+- `mariam@edutech.ge`: student with a certificate and an employer invite
+- `nino@rioni.ge`: employer (Rioni Coffee)
 
-To give a task personal numbers, add `nums:[[base,spread,step],...]` and write `{0}`, `{1}`... in the brief where the numbers go (`{+}` is their sum).
+To reset everything back to the demo data, send `POST /api/reset` with `{"code": "<reset code>"}`.
+The code is not in this repo; ask Mate.
 
-## Run it locally
+## Rules worth knowing
 
-Open `index.html` in a browser. That is it.
+- One submission per task per student, up to 4 tries if the Manager asks for changes.
+- The Manager asks 3 questions, then grades. Each criterion is 0 to 5. Accepted at 70% or more, unless the interview showed the student does not understand the work.
+- Each student can trigger at most 40 Manager messages per day, so the API key cannot be drained.
+- Employers never edit scores; they see the work, the work trace (time, typed vs pasted), the interview, and the Manager's notes.
+- Attachments: images or PDF up to 700 KB. Images are shrunk in the browser first.
+- Everything a person types is escaped before it is shown.
 
-## Deploy
+## Editing tasks
 
-The live site runs on Cloudflare Pages (Direct Upload). To update it, zip the five files (`index.html`, `style.css`, `data.js`, `app.js`, `review.js`) and upload the zip as a new deployment of the `edutech` Pages project in the Cloudflare dashboard.
+Change `tasks.json` (every text is `English|Georgian`). The secret grading notes for the built-in tasks are in `_worker.js` (`KEYS`), so students cannot read them.

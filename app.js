@@ -1,316 +1,597 @@
-/* EduTech app logic
-   1. Settings and saved data (everything lives in this browser's localStorage)
-   2. Helpers and icons
-   3. Numbers computed from scored work: stats, certificates, skills, badges
-   4. Page views: home, join, tasks, task, profile, employers, verify
-   5. Actions: sign up, shift (punch in, work trace, submit, follow-up), employer
-   6. Header, clock, routing and events
-   Grading is not here. It is done by hand in review.js.
+/* EduTech app (runs in the browser, talks to the backend in _worker.js)
+   1. Settings, language, helpers
+   2. Talking to the server
+   3. Shared pieces: task cards, status chips, scores, chat
+   4. Pages for everyone: home, log in, sign up, tasks, verify, public profile
+   5. Student pages: task (work form, interview with the AI Manager, result), my work, edit profile
+   6. Employer pages: results, report, students, post a task
+   7. Header, routing, live refresh and events
+   All interface text is written as English|Georgian. Text typed by people is shown as typed.
 */
 
-/* ---------- 1. Settings and saved data ---------- */
-let lang="ka",theme="light";
-try{lang=localStorage.getItem("et-lang")||"ka";theme=localStorage.getItem("et-theme")||"light"}catch(e){}
-const tr=s=>{const p=String(s).split("|");return lang==="ka"&&p[1]!==undefined?p[1]:p[0]};
-const L=(en,ka)=>lang==="ka"?ka:en;
+/* ---------- 1. Settings, language, helpers ---------- */
+let lang = "ka", theme = "light", tok = "";
+try { lang = localStorage.getItem("et-lang") || "ka"; theme = localStorage.getItem("et-theme") || "light"; tok = localStorage.getItem("et-token") || ""; } catch (e) {}
+const tr = s => { const p = String(s ?? "").split("|"); return lang === "ka" && p[1] !== undefined ? p[1] : p[0]; };
+const L = (en, ka) => lang === "ka" ? ka : en;
+const $ = s => document.querySelector(s), app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch (e) {} };
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const MON = ["Jan|იან", "Feb|თებ", "Mar|მარ", "Apr|აპრ", "May|მაი", "Jun|ივნ", "Jul|ივლ", "Aug|აგვ", "Sep|სექ", "Oct|ოქტ", "Nov|ნოე", "Dec|დეკ"];
+const day = iso => { const d = new Date(iso); return d.getDate() + " " + tr(MON[d.getMonth()]) + " " + d.getFullYear(); };
+const when = iso => { const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return L("just now", "ახლახან"); if (s < 3600) return Math.floor(s / 60) + L(" min ago", " წთ წინ"); if (s < 86400) return Math.floor(s / 3600) + L(" h ago", " სთ წინ"); return day(iso); };
+const init = s => esc(String(s || "?").trim().charAt(0).toUpperCase());
+const safeUrl = u => /^https?:\/\/[^\s]+$/i.test(String(u || "").trim()) ? String(u).trim() : "";
+const say = (t, id = "msg") => { const m = document.getElementById(id); if (m) m.textContent = t; };
+const field = i => tr((DATA.fields || [])[i] || "");
+const level = k => tr((DATA.levels || {})[k] || "");
 
-/* db.user   the signed-up student, or null
-   db.shifts shifts in progress, by task id: {start,end,checks,draft,link,typed,pasted,away,fu}
-   db.subs   submitted work, by task id: {id,at,min,ans,link,checks,nums,trace,fu,g}
-             g is the grade, added by review.js: {c,q,m,fb,by,sup}
-   db.tasks  tasks posted from the employer page
-   db.invites / db.invited  employer invites to the student / to sample candidates */
-const fresh=()=>({user:null,shifts:{},subs:{},tasks:[],invites:[],invited:{}});
-let db=fresh();
-try{Object.assign(db,JSON.parse(localStorage.getItem("et-db")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("et-db",JSON.stringify(db))}catch(e){}};
+/* ---------- 2. Talking to the server ---------- */
+let me = null, extra = {}, DATA = { fields: [], levels: {}, tasks: [] }, posted = [];
+const ERR = {
+  login: ["Wrong email or password.", "ელფოსტა ან პაროლი არასწორია."], taken: ["An account with this email already exists.", "ამ ელფოსტით ანგარიში უკვე არსებობს."],
+  email: ["Please enter a real email address.", "შეიყვანე სწორი ელფოსტა."], password: ["The password needs at least 6 characters.", "პაროლი მინიმუმ 6 სიმბოლო უნდა იყოს."],
+  name: ["Please enter your name.", "შეიყვანე სახელი."], company: ["Please enter the company name.", "შეიყვანე კომპანიის სახელი."],
+  manager_offline: ["The AI Manager is not connected yet (the API key is missing on the server).", "AI მენეჯერი ჯერ არ არის დაკავშირებული (სერვერზე API გასაღები აკლია)."],
+  manager_error: ["The AI Manager could not answer just now. Try again.", "AI მენეჯერმა ახლა ვერ უპასუხა. სცადე თავიდან."],
+  daily_limit: ["You reached today's limit of Manager messages. Come back tomorrow.", "დღევანდელი ლიმიტი ამოიწურა. ხვალ დაბრუნდი."],
+  file_size: ["The file is too big. The limit is 700 KB.", "ფაილი ძალიან დიდია. ლიმიტია 700 KB."], file_type: ["Only images (PNG, JPG) or PDF.", "მხოლოდ სურათი (PNG, JPG) ან PDF."],
+  max_tries: ["You used all 4 tries for this task.", "ამ დავალებისთვის 4-ვე ცდა გამოიყენე."], task_text: ["Add a title and a description of at least 20 characters.", "დაამატე სათაური და მინიმუმ 20 სიმბოლოიანი აღწერა."],
+  criteria: ["Add at least 2 criteria, one per line.", "დაამატე მინიმუმ 2 კრიტერიუმი, თითო ხაზზე."], has_work: ["Students already handed in work for this task.", "ამ დავალებაზე სტუდენტებს უკვე აქვთ ნამუშევარი."],
+  message: ["Write a short message.", "დაწერე მოკლე შეტყობინება."], empty: ["Write an answer first.", "ჯერ პასუხი დაწერე."],
+  auth: ["Please log in again.", "გთხოვ, თავიდან შედი."], network: ["No connection to the server. Check the internet and try again.", "სერვერთან კავშირი ვერ დამყარდა. შეამოწმე ინტერნეტი და სცადე თავიდან."]
+};
+const errText = e => { const k = e && (e.code || e.message); return ERR[k] ? L(ERR[k][0], ERR[k][1]) : L("Something went wrong: ", "რაღაც შეცდომა მოხდა: ") + esc(k || ""); };
 
-/* ---------- 2. Helpers and icons ---------- */
-const $=s=>document.querySelector(s),app=$("#app");
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const clean=s=>String(s||"").replace(/\|/g,"/").trim();
-const allTasks=()=>TASKS.concat(db.tasks);
-const T=id=>allTasks().find(t=>t.id===id);
-const cur=()=>location.hash.startsWith("#task-")?location.hash.slice(6):null;
-const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
-const MON=["Jan|იან","Feb|თებ","Mar|მარ","Apr|აპრ","May|მაი","Jun|ივნ","Jul|ივლ","Aug|აგვ","Sep|სექ","Oct|ოქტ","Nov|ნოე","Dec|დეკ"];
-const day=iso=>{const d=new Date(iso);return d.getDate()+" "+tr(MON[d.getMonth()])+" "+d.getFullYear()};
-const num=n=>n>=1000?n.toLocaleString("en-US").replace(/,/g,lang==="ka"?" ":","):String(n);
-const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
-const total=g=>g.c+g.q+g.m;
-const mean=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
-const graded=()=>Object.values(db.subs).filter(s=>s.g&&T(s.id)).sort((a,b)=>a.at<b.at?-1:1);
-const pending=()=>Object.values(db.subs).filter(s=>!s.g&&T(s.id));
-/* Text of the demo student is "English|Georgian". Text typed by a real student is shown as typed. */
-const ut=s=>db.user&&db.user.demo?tr(s):s||"";
-const own=(s,bi)=>esc(bi?tr(s):s);
-const firstName=()=>ut(db.user.n).split(" ")[0];
-const say=t=>{const m=$("#msg");if(m)m.textContent=t};
+async function api(path, opt = {}) {
+  const o = { method: opt.method || "GET", headers: {} };
+  if (tok) o.headers.authorization = "Bearer " + tok;
+  if (opt.body !== undefined) { o.headers["content-type"] = "application/json"; o.body = JSON.stringify(opt.body); }
+  let r;
+  try { r = await fetch("/api/" + path, o); } catch (e) { const x = new Error("network"); x.code = "network"; throw x; }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const x = new Error(d.error || "http_" + r.status); x.code = d.error; x.data = d; x.status = r.status;
+    if (r.status === 401 && d.error === "auth") { tok = ""; me = null; store("et-token", null); }
+    throw x;
+  }
+  return d;
+}
+async function loadMe() {
+  if (!tok) { me = null; extra = {}; return; }
+  try { const d = await api("me"); me = d.user; extra = d; } catch (e) { if (e.status === 401) { me = null; extra = {}; } }
+}
+async function loadTasks() {
+  try { posted = (await api("tasks")).tasks; } catch (e) { posted = []; }
+}
+const allTasks = () => DATA.tasks.concat(posted);
+const T = id => allTasks().find(t => t.id === id);
+const isPosted = t => !!t.owner;
+/* Built-in text is bilingual; text typed by employers is shown as typed */
+const tt = (t, s) => isPosted(t) ? esc(s) : esc(tr(s));
 
-/* Per-student numbers: every student gets slightly different numbers in some briefs,
-   so a finished answer cannot simply be passed to a classmate. */
-const numsFor=t=>(t.nums||[]).map((n,i)=>db.user&&!db.user.demo?n[0]+n[2]*(hash(db.user.id+t.id+i)%(2*n[1]+1)-n[1]):n[0]);
-const fill=(s,ns)=>s.replace(/\{(\d|\+)\}/g,(m,k)=>num(k==="+"?ns.reduce((a,b)=>a+b,0):ns[k]));
-const brief=(t,ns)=>fill(tr(t.b),ns&&ns.length?ns:numsFor(t));
+/* ---------- 3. Shared pieces ---------- */
+const ST = {
+  interview: ["In interview", "ინტერვიუშია", "s-live"], accepted: ["Accepted", "მიღებულია", "s-ok"], changes: ["Needs changes", "საჭიროებს შესწორებას", "s-fix"]
+};
+const chip = s => `<span class="chip ${ST[s] ? ST[s][2] : ""}">${ST[s] ? L(ST[s][0], ST[s][1]) : esc(s)}</span>`;
+const UND = { high: ["Understands the work well", "ნამუშევარი კარგად ესმის"], medium: ["Partly understands", "ნაწილობრივ ესმის"], low: ["Did not show understanding", "გაგება ვერ აჩვენა"] };
+const und = u => u ? `<span class="chip u-${esc(u)}">${L(UND[u][0], UND[u][1])}</span>` : "";
+const clock = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+const sun = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+const moon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
+const seal = `<svg class="seal" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="24" fill="#ffd23f"/><circle cx="27" cy="27" r="18" fill="none" stroke="#15171c" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M18 27l6 6 12-13" fill="none" stroke="#15171c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const mgrAv = `<div class="av s mgr" aria-hidden="true">AI</div>`;
+const hours = m => m >= 60 ? (m % 60 ? `${Math.floor(m / 60)} ${L("h", "სთ")} ${m % 60} ${L("min", "წთ")}` : `${m / 60} ${L("h", "სთ")}`) : `${m} ${L("min", "წთ")}`;
 
-let filter="All",timer=null,sure=false,stop=null,asCo=Object.keys(CO)[0];
-const ALL="All|ყველა";
-const sun=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
-const moon=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
-const seal=`<svg class="seal" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="24" fill="#ffd23f"/><circle cx="27" cy="27" r="18" fill="none" stroke="#15171c" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M18 27l6 6 12-13" fill="none" stroke="#15171c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const fbtns=active=>`<div class="filters">${[ALL].concat(FIELDS).map(f=>{const k=f.split("|")[0];return `<button class="${k===active?"on":""}" data-f="${k}">${tr(f)}</button>`}).join("")}</div>`;
-const fieldOpts=(sel=0)=>FIELDS.map((f,i)=>`<option value="${i}" ${i===sel?"selected":""}>${tr(f)}</option>`).join("");
+function card(t, sub) {
+  return `<article class="card"><div class="meta"><span class="chip">${field(t.f)}</span><span class="chip">${level(t.lvl)}</span>${sub ? chip(sub.status) : ""}</div>
+  <h3>${tt(t, t.title)}</h3><div class="small muted">${tt(t, t.co)}</div><p class="small" style="margin:0">${tt(t, t.sum || "")}</p>
+  <div class="foot"><span class="small muted">${clock} ${hours(t.min)}</span><a class="btn ${sub ? "ghost" : ""}" href="#task-${esc(t.id)}">${sub ? L("Open", "გახსნა") : L("View task", "ნახვა")}</a></div></article>`;
+}
+function scores(t, r) {
+  return `<div class="list" style="gap:2px">${t.crit.map((c, i) => `<div class="skill"><span>${tt(t, c[0])}</span><div class="meter"><i style="width:${r.scores[i] * 20}%"></i></div><b>${r.scores[i]}/5</b></div>`).join("")}</div>`;
+}
+function chatHtml(v, live) {
+  return `<div class="chat">${v.chat.map((c, i) => `<div class="msg m">${mgrAv}<div><div class="small muted">${L("AI Manager, question", "AI მენეჯერი, კითხვა")} ${i + 1}/3</div><p>${esc(c.q)}</p></div></div>
+  ${c.a ? `<div class="msg s"><div><p>${esc(c.a)}</p><div class="small muted">${c.sec ? c.sec + L(" s to answer", " წმ პასუხზე") : ""}${c.pastes ? " · " + c.pastes + L(" paste attempts blocked", " ჩასმის მცდელობა დაიბლოკა") : ""}</div></div></div>` : ""}`).join("")}
+  ${live ? `<div class="msg m">${mgrAv}<div><p class="typing"><i></i><i></i><i></i></p></div></div>` : ""}</div>`;
+}
+function traceLine(t) {
+  if (!t) return "";
+  const all = (t.typed || 0) + (t.pasted || 0), pct = all ? Math.round(t.typed / all * 100) : 100;
+  return `<div class="trace small"><span>${clock} ${t.min || 0} ${L("min of work", "წთ მუშაობა")}</span><span>${pct}% ${L("typed", "აკრეფილი")}</span><span>${t.pastes || 0} ${L("pastes", "ჩასმა")}</span><span>${t.away || 0} ${L("min away from the page", "წთ გვერდს გარეთ")}</span></div>`;
+}
+function answersHtml(t, v, own) {
+  const qs = t.q || [];
+  return qs.map(q => { const a = v.ans[q.k] || "", u = q.t === "url" ? safeUrl(a) : "";
+    return `<div class="ans"><div class="small muted">${tt(t, q.label)}</div>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>` : `<p class="pre">${esc(a) || "<span class='muted'>-</span>"}</p>`}</div>`; }).join("")
+    + (v.file ? `<div class="ans"><div class="small muted">${L("Attached file", "მიმაგრებული ფაილი")}</div><button class="link" data-act="file" data-id="${esc(v.file.id)}">${esc(v.file.name)}</button> <span class="small muted">${Math.round(v.file.size / 1024)} KB</span></div>` : "");
+}
+const certCard = c => `<div class="cert">${seal}<div class="small muted">${L("Verified work certificate", "დადასტურებული ნამუშევრის სერტიფიკატი")}</div><h3>${esc(tr(c.title))}</h3>
+  <div class="small">${esc(tr(c.company))} · ${c.score}%</div><div class="id"><a href="#verify-${esc(c.id)}">ID ${esc(c.id)}</a> · ${day(c.created)}</div></div>`;
 
-/* ---------- 3. Numbers computed from scored work ---------- */
-function stats(){const g=graded();
-return {g,n:g.length,avg:mean(g.map(s=>total(s.g))),mins:g.reduce((a,s)=>a+s.min,0),onTime:g.filter(s=>s.min<=T(s.id).min).length}}
+/* ---------- 4. Pages for everyone ---------- */
+function home() {
+  const s = me && me.role === "student", e = me && me.role === "employer";
+  const cta = !me ? `<a class="btn hib" href="#signup">${L("Start as a student", "დაიწყე როგორც მოსწავლე")}</a><a class="btn ghost" href="#signup-e">${L("I am an employer", "დამსაქმებელი ვარ")}</a>`
+    : s ? `<a class="btn hib" href="#tasks">${L("Open tasks", "დავალებები")}</a><a class="btn ghost" href="#me">${L("My work", "ჩემი ნამუშევარი")}</a>`
+    : `<a class="btn hib" href="#results">${L("Open results", "შედეგები")}</a><a class="btn ghost" href="#talent">${L("Students", "მოსწავლეები")}</a>`;
+  return `<section class="wrap band hero"><div>
+    <span class="chip">TechSpark 2026 · EduTech</span>
+    <h1 style="margin-top:14px">${L("Do real work before your first job.", "შეასრულე ნამდვილი სამუშაო, სანამ პირველ სამსახურს მიიღებ.")}</h1>
+    <p class="lead">${L("Pick a task written for a real kind of business. Hand it in, then answer three questions from the AI Manager about your own work. Pass, and you get a certificate any employer can check.", "აირჩიე დავალება, რომელიც ნამდვილი ბიზნესის საჭიროებებზეა დაწერილი. ჩააბარე და უპასუხე AI მენეჯერის სამ კითხვას შენივე ნამუშევარზე. თუ გაიარე, მიიღებ სერტიფიკატს, რომელსაც ნებისმიერი დამსაქმებელი გადაამოწმებს.")}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">${cta}</div></div>
+    <div class="ticket"><div class="row"><span>${L("AI Manager", "AI მენეჯერი")} · ${L("Rioni Coffee", "რიონი ქოფი")}</span><span>2/3</span></div>
+    <h3>${L("Why did you suggest the promotion on Wednesday and not on Tuesday?", "რატომ ურჩიე აქცია ოთხშაბათს და არა სამშაბათს?")}</h3>
+    <p style="margin:0 0 6px;font-weight:500">${L("“Wednesday is the weakest day, 76.5 GEL. Tuesday had 113, so Wednesday has the most room to grow.”", "„ოთხშაბათი ყველაზე სუსტი დღეა, 76.5 ლარი. სამშაბათს 113 იყო, ანუ ოთხშაბათს ზრდისთვის ყველაზე მეტი ადგილია.“")}</p>
+    <p class="small" style="margin:0">${L("Pasting is turned off. Only the person who did the work can answer.", "ჩასმა გამორთულია. პასუხს მხოლოდ ის გასცემს, ვინც ნამდვილად იმუშავა.")}</p></div></section>
+  <section class="wrap band"><h2>${L("How it works", "როგორ მუშაობს")}</h2><div class="steps">
+    <div class="step"><b>1. ${L("Pick a task", "აირჩიე დავალება")}</b>${L("A real brief with real files: support replies, sales data, a launch plan, a web page. 45 minutes to 3 hours.", "ნამდვილი ბრიფი ნამდვილი ფაილებით: მომხმარებლის პასუხები, გაყიდვების მონაცემები, სარეკლამო გეგმა, ვებგვერდი. 45 წუთიდან 3 საათამდე.")}</div>
+    <div class="step"><b>2. ${L("Get interviewed", "გაიარე ინტერვიუ")}</b>${L("The AI Manager reads your work and asks 3 questions about it, one at a time, like a real first manager.", "AI მენეჯერი კითხულობს შენს ნამუშევარს და გისვამს 3 კითხვას, სათითაოდ, როგორც ნამდვილი პირველი მენეჯერი.")}</div>
+    <div class="step"><b>3. ${L("Get scored and certified", "მიიღე შეფასება და სერტიფიკატი")}</b>${L("A score on 5 criteria, honest feedback, and a certificate with an ID. Employers see your work and invite you.", "ქულა 5 კრიტერიუმით, გულწრფელი უკუკავშირი და სერტიფიკატი ID-ით. დამსაქმებლები ხედავენ შენს ნამუშევარს და გიწვევენ.")}</div>
+  </div></section>
+  <section class="wrap band"><h2>${L("Tasks right now", "ახლანდელი დავალებები")}</h2><div class="grid">${allTasks().slice(0, 4).map(t => card(t)).join("")}</div></section>
+  ${!s ? `<section class="wrap band"><div class="brief"><h2>${L("For employers", "დამსაქმებლებისთვის")}</h2><p style="max-width:52em">${L("See how a student really thinks, not just a CV. Watch interviews as they happen, read the Manager's scores and notes, post your own task, and invite the students you like.", "ნახე, როგორ ფიქრობს მოსწავლე სინამდვილეში და არა მხოლოდ CV. უყურე ინტერვიუებს პირდაპირ, წაიკითხე მენეჯერის ქულები და შენიშვნები, გამოაქვეყნე საკუთარი დავალება და მოიწვიე მოსწავლეები, ვინც მოგეწონება.")}</p>${e ? "" : `<a class="btn" href="#signup-e">${L("Create an employer account", "შექმენი დამსაქმებლის ანგარიში")}</a>`}</div></section>` : ""}`;
+}
 
-function certs(){if(!db.user)return [];const g=graded();
-return FIELDS.map((f,i)=>{const d=g.filter(s=>T(s.id).f===f);if(!d.length)return null;
-  const avg=mean(d.map(s=>total(s.g))),ok=d.length>=NEED&&avg>=PASS;
-  return {f,t:CERT[i],n:d.length,avg,ok,at:ok?d[d.length-1].at:null,
-    id:ok?"ET-"+f.slice(0,3).toUpperCase()+"-"+String(hash(db.user.id+f)%100000).padStart(5,"0"):null}}).filter(Boolean)}
+function login() {
+  const demo = [["luka@edutech.ge", L("Student with a certificate", "მოსწავლე სერტიფიკატით")], ["giorgi@edutech.ge", L("New student, for a live demo", "ახალი მოსწავლე, ცოცხალი დემოსთვის")], ["nino@rioni.ge", L("Employer, Rioni Coffee", "დამსაქმებელი, რიონი ქოფი")]];
+  return `<section class="wrap band narrow"><form class="form" data-form="login"><h2>${L("Log in", "შესვლა")}</h2>
+    <label>${L("Email", "ელფოსტა")}<input name="email" type="email" autocomplete="email" required></label>
+    <label>${L("Password", "პაროლი")}<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="warn" id="msg"></p><div><button class="btn">${L("Log in", "შესვლა")}</button> <a href="#signup" style="margin-left:10px">${L("Create an account", "ანგარიშის შექმნა")}</a></div></form>
+    <div class="brief" style="margin-top:28px"><h3>${L("Demo accounts", "სადემონსტრაციო ანგარიშები")}</h3><p class="small muted" style="margin-top:0">${L("Password for all: demo1234", "ყველას პაროლი: demo1234")}</p>
+    ${demo.map(d => `<div class="feed"><div style="flex:1"><b>${d[0]}</b><div class="small muted">${d[1]}</div></div><button class="btn ghost" type="button" data-act="demo" data-email="${d[0]}">${L("Use", "გამოყენება")}</button></div>`).join("")}</div></section>`;
+}
 
-function skills(){const m={};graded().forEach(s=>T(s.id).sk.forEach(k=>(m[k]=m[k]||[]).push(total(s.g))));
-return Object.entries(m).map(([k,v])=>[k,mean(v),v.length]).sort((a,b)=>b[2]-a[2]||b[1]-a[1]).slice(0,6)}
+function signup(role) {
+  const st = role !== "employer";
+  return `<section class="wrap band narrow"><form class="form" data-form="signup"><input type="hidden" name="role" value="${st ? "student" : "employer"}">
+    <div class="filters" style="margin:0"><a class="tg ${st ? "on" : ""}" href="#signup">${L("Student", "მოსწავლე")}</a><a class="tg ${st ? "" : "on"}" href="#signup-e">${L("Employer", "დამსაქმებელი")}</a></div>
+    <h2>${st ? L("Create a student account", "მოსწავლის ანგარიშის შექმნა") : L("Create an employer account", "დამსაქმებლის ანგარიშის შექმნა")}</h2>
+    <label>${L("Full name", "სახელი და გვარი")}<input name="name" required maxlength="80" autocomplete="name"></label>
+    ${st ? `<label>${L("School or university", "სკოლა ან უნივერსიტეტი")}<input name="school" maxlength="120"></label>
+    <label>${L("Grade or year", "კლასი ან კურსი")}<select name="grade">${["8", "9", "10", "11", "12"].map(g => `<option value="${g}">${g} ${L("grade", "კლასი")}</option>`).join("")}<option value="uni">${L("University", "უნივერსიტეტი")}</option></select></label>`
+    : `<label>${L("Company", "კომპანია")}<input name="company" required maxlength="80"></label><label>${L("Your role", "შენი პოზიცია")}<input name="title" maxlength="80"></label>`}
+    <label>${L("City", "ქალაქი")}<input name="city" maxlength="60" value="${L("Kutaisi", "ქუთაისი")}"></label>
+    <label>${L("Email", "ელფოსტა")}<input name="email" type="email" required autocomplete="email"></label>
+    <label>${L("Password (at least 6 characters)", "პაროლი (მინიმუმ 6 სიმბოლო)")}<input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+    <p class="warn" id="msg"></p><div><button class="btn">${L("Create account", "ანგარიშის შექმნა")}</button> <a href="#login" style="margin-left:10px">${L("I already have one", "უკვე მაქვს ანგარიში")}</a></div></form></section>`;
+}
 
-function badges(){const {g,n,onTime}=stats();
-return [[n>=1,"First shift|პირველი ცვლა","#ffd23f"],[onTime>=5,"5 on time|5 დროულად","#2448e0"],[n>=5,"5 shifts done|5 შესრულებული ცვლა","#11804a"],
-  [g.some(s=>total(s.g)>=90),"Score 90+|ქულა 90+","#c2331f"],[new Set(g.map(s=>T(s.id).f)).size>=3,"Multi-field|მრავალი სფერო","#7b4bd6"],
-  [certs().some(c=>c.ok),"Certified|სერტიფიცირებული","#15171c"]].filter(b=>b[0])}
+let filter = -1;
+async function tasks() {
+  const subs = me && me.role === "student" ? (await api("subs")).subs : [];
+  const fs = [...new Set(allTasks().map(t => t.f))].sort();
+  const list = allTasks().filter(t => filter < 0 || t.f === filter);
+  return `<section class="wrap band"><h1>${L("Tasks", "დავალებები")}</h1>
+    <p class="lead">${L("Each task is a real piece of work a small business needs. Read the brief, do the work, then the AI Manager interviews you about it.", "თითოეული დავალება ნამდვილი სამუშაოა, რაც პატარა ბიზნესს სჭირდება. წაიკითხე ბრიფი, შეასრულე და შემდეგ AI მენეჯერი ინტერვიუს ჩაგიტარებს.")}</p>
+    <div class="filters"><button class="${filter < 0 ? "on" : ""}" data-f="-1">${L("All", "ყველა")}</button>${fs.map(f => `<button class="${filter === f ? "on" : ""}" data-f="${f}">${field(f)}</button>`).join("")}</div>
+    <div class="grid">${list.map(t => card(t, subs.find(s => s.task_id === t.id))).join("")}</div></section>`;
+}
 
-/* Scored shifts per week for the last 12 weeks */
-function weeks(){const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),g=graded(),out=[];
-for(let i=11;i>=0;i--){const a=new Date(mon);a.setDate(mon.getDate()-7*i);const b=new Date(a);b.setDate(a.getDate()+7);
-  out.push({a,n:g.filter(s=>{const d=new Date(s.at);return d>=a&&d<b}).length})}
-return out}
+async function verify(id) {
+  let res = "";
+  if (id) {
+    try { const c = (await api("verify/" + encodeURIComponent(id))).cert;
+      res = `<div class="cert" style="max-width:560px">${seal}<div class="small muted">${L("Valid certificate", "მოქმედი სერტიფიკატი")}</div><h3>${esc(tr(c.title))}</h3>
+        <p style="margin:6px 0">${L("Issued to", "გაცემულია")} <a href="#p-${esc(c.student_id)}"><b>${esc(c.student)}</b></a></p>
+        <div class="small">${L("Score", "ქულა")} ${c.score}% · ${L("Checked by", "შეამოწმა")} ${esc(tr(c.reviewer))} · ${esc(tr(c.company))}</div><div class="id">ID ${esc(c.id)} · ${day(c.created)}</div></div>`;
+    } catch (e) { res = `<p class="warn">${e.status === 404 ? L("There is no certificate with this ID.", "ამ ID-ით სერტიფიკატი არ არსებობს.") : errText(e)}</p>`; }
+  }
+  return `<section class="wrap band narrow"><h1>${L("Verify a certificate", "სერტიფიკატის გადამოწმება")}</h1>
+    <p class="muted">${L("Type the ID printed on the certificate, for example ET-K7Q2MD.", "შეიყვანე სერტიფიკატზე დაწერილი ID, მაგალითად ET-K7Q2MD.")}</p>
+    <form class="form" data-form="verify" style="margin-bottom:22px"><label>ID<input name="id" required value="${esc(id || "")}" placeholder="ET-XXXXXX"></label><div><button class="btn">${L("Check", "შემოწმება")}</button></div></form>${res}</section>`;
+}
 
-/* ---------- 4. Page views ---------- */
-const card=t=>{const s=db.subs[t.id],live=db.shifts[t.id],b=brief(t,s&&s.nums);
-const left=s&&s.g?`<span class="done">✓ ${L("Done","შესრულდა")} · ${total(s.g)}/100</span>`
-  :s?`<span class="wait">${L("In review","ფასდება")}</span>`
-  :live?`<span class="wait">${L("On the clock","დრო მიდის")}</span>`
-  :`<span class="small muted">${t.custom?L("New from an employer","ახალი დამსაქმებლისგან"):t.sk.slice(0,2).map(tr).join(", ")}</span>`;
-return `<article class="card"><div class="meta"><span class="chip">${tr(t.f)}</span><span class="chip">${tr(t.lvl)}</span><span class="chip">${t.min} ${L("min","წთ")}</span></div>
-<h3>${esc(tr(t.t))}</h3><div class="muted small">${esc(tr(t.co))}</div><p style="margin:0">${esc(b.length>115?b.slice(0,115)+"…":b)}</p>
-<div class="foot">${left}<a class="btn ${s?"ghost":""}" href="#task-${t.id}">${s?L("View","ნახვა"):live?L("Continue","გაგრძელება"):L("Start shift","დაწყება")}</a></div></article>`};
+async function publicProfile(id) {
+  let d;
+  try { d = await api("public/" + encodeURIComponent(id)); } catch (e) { return `<section class="wrap band"><p class="warn">${L("This profile does not exist.", "ეს პროფილი არ არსებობს.")}</p></section>`; }
+  const u = d.user, mine = me && me.id === u.id;
+  return `<section class="wrap band">
+    <div class="pro"><div class="av big">${init(u.name)}</div><div><h1>${esc(u.name)}</h1><div class="meta">${u.school ? `<span class="chip">${esc(u.school)}</span>` : ""}${u.grade ? `<span class="chip">${u.grade === "uni" ? L("University", "უნივერსიტეტი") : esc(u.grade) + " " + L("grade", "კლასი")}</span>` : ""}${u.city ? `<span class="chip">${esc(u.city)}</span>` : ""}</div>${u.bio ? `<p style="margin:10px 0 0">${esc(u.bio)}</p>` : ""}</div>
+    <div class="noprint">${mine ? `<a class="btn open" href="#me">${L("My work", "ჩემი ნამუშევარი")}</a>` : me && me.role === "employer" ? `<a class="btn open" href="#talent">${L("Invite", "მოწვევა")}</a>` : ""}</div></div>
+    <p class="small muted" style="margin-top:12px">${L("Every item below was submitted on EduTech, discussed with the AI Manager in an interview, and scored. Certificates can be checked by ID.", "ქვემოთ ყველა ნამუშევარი EduTech-ზე ჩაბარდა, AI მენეჯერთან ინტერვიუში განიხილეს და შეფასდა. სერტიფიკატები ID-ით მოწმდება.")}</p>
+    <div class="cols"><div class="sec"><h2>${L("Accepted work", "მიღებული ნამუშევარი")} <span>${d.work.length}</span></h2>
+      ${d.work.length ? `<div class="list">${d.work.map(w => { const t = T(w.task_id) || { title: w.task_id, co: "", crit: [] };
+        return `<div class="entry"><div class="top"><div><h3 style="margin:0">${tt(t, t.title)}</h3><div class="small muted">${tt(t, t.co)} · ${day(w.at)}${w.min ? " · " + w.min + L(" min of work", " წთ მუშაობა") : ""}</div></div><div class="score" style="font-size:38px">${w.score}%</div></div>
+        <div class="meta" style="margin-top:6px">${und(w.understanding)}</div>${w.fb ? `<p class="q">${esc(w.fb)}</p>` : ""}</div>`; }).join("")}</div>` : `<p class="muted">${L("No accepted work yet.", "მიღებული ნამუშევარი ჯერ არ არის.")}</p>`}
+    </div><div class="sec"><h2>${L("Certificates", "სერტიფიკატები")} <span>${d.certs.length}</span></h2><div class="certs">${d.certs.map(certCard).join("") || `<p class="muted">${L("None yet.", "ჯერ არ არის.")}</p>`}</div></div></div></section>`;
+}
 
-function home(){const u=db.user,live=Object.keys(db.shifts)[0],open=allTasks().filter(x=>!db.subs[x.id]);
-const t=T(live)||open.find(x=>u&&x.f===u.f)||open[0]||TASKS[0];
-return `<section class="band"><div class="wrap hero">
-<div><p class="small muted" style="margin:0 0 10px">${u?L(`Welcome back, ${esc(firstName())}. You have ${stats().n} scored shifts and ${certs().filter(c=>c.ok).length} certificates.`,`კარგია, რომ დაბრუნდი, ${esc(firstName())}. გაქვს ${stats().n} შეფასებული ცვლა და ${certs().filter(c=>c.ok).length} სერტიფიკატი.`):L("Free for every school student in Georgia.","უფასოა საქართველოს ყველა სკოლის მოსწავლისთვის.")}</p>
-<h1>${L("Do the job before you get the job.","შეასრულე სამუშაო, სანამ სამსახურს მიიღებ.")}</h1>
-<p class="lead">${L("EduTech gives students small, real-feeling tasks from companies in every field. Finish one and it lands in your portfolio, with feedback, so employers can see what you can actually do.","EduTech მოსწავლეებს სთავაზობს მცირე, რეალურ სამუშაოსთან მიახლოებულ დავალებებს სხვადასხვა სფეროს კომპანიებისგან. დაასრულე დავალება და ის შეფასებასთან ერთად შენს პორტფოლიოში აღმოჩნდება, რათა დამსაქმებლებმა ნახონ, რისი გაკეთება შეგიძლია სინამდვილეში.")}</p>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">${u?`<a class="btn hib" href="#tasks">${L("Browse tasks","დავალებების ნახვა")}</a><a class="btn ghost" href="#profile">${L("See my profile","ჩემი პროფილი")}</a>`
-  :`<a class="btn hib" href="#join">${L("Create my profile","პროფილის შექმნა")}</a><button class="btn ghost" type="button" data-act="demo">${L("Try the demo account","სადემონსტრაციო ანგარიში")}</button>`}</div>
-<p class="small muted" style="margin-top:18px">${L(`${allTasks().length} tasks across ${FIELDS.length} fields · 25 to 75 minutes each`,`${allTasks().length} დავალება ${FIELDS.length} სფეროში · თითოეული 25-დან 75 წუთამდე`)}</p></div>
-<div class="ticket"><div class="row"><span>${live?L("YOUR SHIFT","შენი ცვლა"):L("NEXT SHIFT","შემდეგი ცვლა")} · ${esc(tr(t.co))}</span><span>${t.min} ${L("min budget","წთ ლიმიტი")}</span></div>
-<h3>${esc(tr(t.t))}</h3><div class="clock" id="hclock">00:00</div><ul>${t.st.slice(0,3).map(s=>`<li>${esc(tr(s))}</li>`).join("")}</ul>
-<a class="btn" href="#task-${t.id}">${live?L("Back to work","სამუშაოზე დაბრუნება"):L("Punch in","ცვლის დაწყება")}</a></div></div></section>
-<section class="band" style="border-top:1px solid var(--line)"><div class="wrap"><h2>${L("How a shift works","როგორ მუშაობს ცვლა")}</h2><div class="steps" style="margin-top:20px">
-<div class="step"><b>${L("1. Pick a task","1. აირჩიე დავალება")}</b>${L("Choose a field and a level. Each brief comes from a \"manager\" at a company, just like a real first week.","აირჩიე სფერო და დონე. თითოეულ დავალებას კომპანიის „მენეჯერი“ გაძლევს, როგორც ნამდვილ პირველ სამუშაო კვირაში.")}</div>
-<div class="step"><b>${L("2. Do the work","2. შეასრულე სამუშაო")}</b>${L("Punch in, follow the checklist and submit. Then your manager asks one question about your own answer, like in a real job.","დაიწყე ცვლა, მიჰყევი ჩამონათვალს და გაგზავნე ნამუშევარი. შემდეგ მენეჯერი შენივე პასუხზე ერთ კითხვას დაგისვამს, როგორც ნამდვილ სამსახურში.")}</div>
-<div class="step"><b>${L("3. Build your portfolio","3. შექმენი პორტფოლიო")}</b>${L(`A reviewer scores your work and writes feedback. Finish ${NEED} shifts in a field and you earn a certificate employers can verify.`,`შემფასებელი შენს ნამუშევარს შეაფასებს და უკუკავშირს მოგცემს. დაასრულე ${NEED} ცვლა ერთ სფეროში და მიიღე სერტიფიკატი, რომლის გადამოწმებაც დამსაქმებელს შეუძლია.`)}</div></div></div></section>
-<section class="band"><div class="wrap"><h2>${L("Fields you can try","სფეროები, რომლებიც შეგიძლია სცადო")}</h2><div class="filters">${FIELDS.map(f=>`<button data-f="${f.split("|")[0]}">${tr(f)} · ${allTasks().filter(t=>t.f===f).length}</button>`).join("")}</div></div></section>`}
+/* ---------- 5. Student pages ---------- */
+let busy = false, mgrErr = "", autoNext = {};
+const dKey = t => `et-d-${me ? me.id : "x"}-${t}`;
 
-function join(ed){const u=ed?db.user:{},v=k=>ed?esc(u[k]||""):"";
-return `<section class="band"><div class="wrap narrow"><h1>${ed?L("Edit your profile","პროფილის რედაქტირება"):L("Create your profile","შექმენი პროფილი")}</h1>
-<p class="lead muted">${ed?L("Change anything and save. Your scored work stays as it is.","შეცვალე რაც გინდა და შეინახე. შეფასებული ნამუშევრები უცვლელი რჩება."):L("For school students anywhere in Georgia. It takes a minute and it is free.","საქართველოს ნებისმიერი სკოლის მოსწავლისთვის. ერთი წუთი სჭირდება და უფასოა.")}</p>
-<form class="brief form" data-form="join">
-<label>${L("Name and surname","სახელი და გვარი")}<input name="n" required maxlength="40" autocomplete="name" value="${v("n")}"></label>
-<label>${L("School","სკოლა")}<input name="school" required maxlength="60" value="${v("school")}"></label>
-<label>${L("City or village","ქალაქი ან სოფელი")}<input name="city" required maxlength="40" value="${v("city")}"></label>
-<label>${L("Grade","კლასი")}<select name="grade">${[7,8,9,10,11,12].map(g=>`<option ${g===(ed?u.grade:10)?"selected":""}>${g}</option>`).join("")}</select></label>
-<label>${L("Field you want to try first","სფერო, რომლითაც გინდა დაწყება")}<select name="f">${fieldOpts(ed?FIELDS.indexOf(u.f):0)}</select></label>
-<label>${L("About you (optional)","შენს შესახებ (არასავალდებულო)")}<textarea name="bio" rows="3" maxlength="240">${v("bio")}</textarea></label>
-${ed?`<input type="hidden" name="edit" value="1"><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn hib">${L("Save changes","ცვლილებების შენახვა")}</button><a class="btn ghost" href="#profile">${L("Cancel","გაუქმება")}</a></div>`:`<button class="btn hib">${L("Create my profile","პროფილის შექმნა")}</button>`}
-<p class="small muted" style="margin:0">${L("Demo: your profile and your work are saved only in this browser. Nothing is sent anywhere.","დემო: შენი პროფილი და ნამუშევრები მხოლოდ ამ ბრაუზერში ინახება. არსად არაფერი იგზავნება.")}</p></form>
-${ed?"":`<p style="margin-top:18px"><button class="btn ghost" type="button" data-act="demo">${L("Or try the demo account","ან სცადე სადემონსტრაციო ანგარიში")}</button></p>`}</div></section>`}
+async function task(id) {
+  const t = T(id);
+  if (!t) return `<section class="wrap band"><p class="warn">${L("This task does not exist.", "ეს დავალება არ არსებობს.")}</p><a href="#tasks">${L("Back to tasks", "დავალებებზე დაბრუნება")}</a></section>`;
+  let sub = null;
+  if (me && me.role === "student") {
+    const s = (await api("subs")).subs.find(x => x.task_id === id);
+    if (s) sub = (await api("subs/" + s.id)).sub;
+  }
+  const res = t.res ? `<div class="brief" style="margin-top:18px"><h3>${tt(t, t.res.title || L("Material", "მასალა"))}</h3>
+    ${t.res.kind === "file" ? `<p class="small muted">${L("Download the file and open it in Google Sheets or Excel.", "ჩამოტვირთე ფაილი და გახსენი Google Sheets-ში ან Excel-ში.")}</p><button class="btn" data-act="download" data-id="${esc(t.id)}">${L("Download", "ჩამოტვირთვა")} ${esc(t.res.name)}</button>
+    <pre class="pre res">${esc(t.res.body.split("\n").slice(0, 6).join("\n"))}\n…</pre>` : `<pre class="pre res">${tt(t, t.res.body)}</pre>`}</div>` : "";
+  const side = `<aside class="side"><div class="brief"><h3>${L("How the AI Manager scores it", "როგორ აფასებს AI მენეჯერი")}</h3>
+    ${t.crit.map(c => `<div class="check"><span class="box">✓</span><div><b>${tt(t, c[0])}</b>${c[1] ? `<div class="small muted">${tt(t, c[1])}</div>` : ""}</div></div>`).join("")}
+    <p class="small muted" style="margin-bottom:0">${L("Each criterion gets 0 to 5 points. 70% or more, with good interview answers, earns a certificate.", "თითოეული კრიტერიუმი 0-დან 5 ქულამდე ფასდება. 70% ან მეტი და კარგი პასუხები ინტერვიუში სერტიფიკატს გაძლევს.")}</p></div></aside>`;
+  return `<section class="wrap band"><a href="#tasks" class="small">← ${L("All tasks", "ყველა დავალება")}</a>
+    <div class="two" style="margin-top:12px"><div>
+      <div class="from"><div class="av">${init(tr(t.co))}</div><div><b>${tt(t, t.co)}</b><div class="small muted">${field(t.f)} · ${level(t.lvl)} · ${clock} ${hours(t.min)}</div></div></div>
+      <h1>${tt(t, t.title)}</h1>${[].concat(t.ctx || []).map(p => `<p>${tt(t, p)}</p>`).join("")}
+      ${(t.deliver || []).length ? `<h3>${L("What to hand in", "რა უნდა ჩააბარო")}</h3><ul>${t.deliver.map(x => `<li>${tt(t, x)}</li>`).join("")}</ul>` : ""}
+      ${(t.steps || []).length ? `<h3>${L("Steps", "ნაბიჯები")}</h3><ol>${t.steps.map(x => `<li>${tt(t, x)}</li>`).join("")}</ol>` : ""}
+      ${res}
+      <div id="work" style="margin-top:30px">${workArea(t, sub)}</div>
+    </div>${side}</div></section>`;
+}
 
-function tasks(){const all=allTasks(),list=all.filter(t=>filter==="All"||t.f.split("|")[0]===filter),n=Object.keys(db.subs).length;
-return `<section class="band"><div class="wrap"><h1>${L("Task board","დავალებების დაფა")}</h1><p class="lead muted">${db.user?L(`You have submitted ${n} of ${all.length} tasks. ${all.length-n} are waiting.`,`გაგზავნილი გაქვს ${n} დავალება ${all.length}-დან. ${all.length-n} ჯერ კიდევ გელოდება.`):L("Pick any task and punch in. You will need a free profile to start.","აირჩიე ნებისმიერი დავალება და დაიწყე ცვლა. დასაწყებად უფასო პროფილი დაგჭირდება.")}</p>
-${fbtns(filter)}<div class="grid">${list.map(card).join("")||`<p class="muted">${L("No tasks in this field yet.","ამ სფეროში დავალებები ჯერ არ არის.")}</p>`}</div></div></section>`}
+function workArea(t, sub) {
+  if (!me) return `<div class="brief"><h3>${L("Ready to try it?", "მზად ხარ?")}</h3><p>${L("Log in as a student to hand in your work and talk to the AI Manager.", "შედი როგორც მოსწავლე, რომ ჩააბარო ნამუშევარი და ესაუბრო AI მენეჯერს.")}</p><a class="btn" href="#login">${L("Log in", "შესვლა")}</a> <a href="#signup" style="margin-left:10px">${L("Create an account", "ანგარიშის შექმნა")}</a></div>`;
+  if (me.role !== "student") return `<div class="brief"><h3>${L("You are signed in as an employer", "შესული ხარ როგორც დამსაქმებელი")}</h3><p>${L("Students hand in their work here. You see every submission, the interview and the scores on the Results page.", "მოსწავლეები ნამუშევარს აქ აბარებენ. ყველა ნამუშევარს, ინტერვიუს და ქულებს შედეგების გვერდზე ნახავ.")}</p><a class="btn" href="#results">${L("Open results", "შედეგები")}</a></div>`;
+  if (!sub) return form(t, null);
+  const v = sub.data.versions[sub.data.versions.length - 1], tries = sub.data.versions.length;
+  if (sub.status === "interview") {
+    const open = v.chat.length && !v.chat[v.chat.length - 1].a;
+    return `<div class="brief"><h2>${L("Interview with the AI Manager", "ინტერვიუ AI მენეჯერთან")}</h2>
+      <p class="small muted">${L("Answer in your own words. Pasting is turned off here. There are no trick questions: just explain what you did and why.", "უპასუხე საკუთარი სიტყვებით. ჩასმა აქ გამორთულია. ხრიკიანი კითხვები არ არის: უბრალოდ ახსენი, რა გააკეთე და რატომ.")}</p>
+      ${chatHtml(v, !open && !mgrErr)}
+      ${open ? `<form class="form" data-form="answer" data-sub="${esc(sub.id)}"><label>${L("Your answer", "შენი პასუხი")}<textarea name="a" rows="4" required maxlength="3000" data-nopaste></textarea></label><p class="warn" id="msg"></p><div><button class="btn">${L("Send answer", "პასუხის გაგზავნა")}</button></div></form>`
+      : mgrErr ? `<p class="warn">${mgrErr}</p><button class="btn" data-act="next" data-sub="${esc(sub.id)}">${L("Try again", "თავიდან ცდა")}</button>` : `<p class="wait">${v.chat.length >= 3 ? L("The Manager is scoring your work…", "მენეჯერი აფასებს შენს ნამუშევარს…") : L("The Manager is reading your work…", "მენეჯერი კითხულობს შენს ნამუშევარს…")}</p>`}
+      </div>`;
+  }
+  const r = v.review;
+  const result = `<div class="brief result ${sub.status}"><div class="top" style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start">
+    <div><div class="meta">${chip(sub.status)}${und(r.understanding)}</div><h2 style="margin-top:10px">${sub.status === "accepted" ? L("Accepted. Well done!", "მიღებულია. ყოჩაღ!") : L("Not accepted yet", "ჯერ არ მიიღეს")}</h2></div><div class="score">${r.score}%</div></div>
+    ${scores(t, r)}<h3 style="margin-top:14px">${L("Feedback from the AI Manager", "AI მენეჯერის უკუკავშირი")}</h3><p class="q">${esc(r.fb)}</p>
+    ${sub.cert ? `<p><a class="btn hib" href="#verify-${esc(sub.cert)}">${L("Your certificate", "შენი სერტიფიკატი")} ${esc(sub.cert)}</a></p>` : ""}
+    <details><summary>${L("Show the interview and your work", "ინტერვიუს და ნამუშევრის ნახვა")}</summary>${chatHtml(v)}${answersHtml(t, v)}</details></div>`;
+  if (sub.status === "changes") return result + (tries < 4 ? `<div style="margin-top:22px">${form(t, v)}</div>` : `<p class="warn">${ERR.max_tries[lang === "ka" ? 1 : 0]}</p>`);
+  return result;
+}
 
-/* The submitted work with its work trace. Also used by review.js. */
-function submission(s,t){const tc=s.trace,all=tc?tc.typed+tc.pasted:0,p=all?Math.round(tc.typed/all*100):100;
-return `<div class="entry" style="margin-top:20px"><h3>${L("Submitted work","გაგზავნილი ნამუშევარი")}</h3><span class="q pre">${own(s.ans,s.bi)}</span>
-${s.link?`<p class="small" style="margin:10px 0 0">${L("Link","ბმული")}: ${/^https?:\/\//.test(s.link)?`<a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.link)}</a>`:esc(s.link)}</p>`:""}
-${s.fu?`<p class="small muted" style="margin:14px 0 0">${L("Follow-up question","დამატებითი კითხვა")}: ${esc(tr(s.fu.q))}</p><span class="q pre">${esc(s.fu.a)}</span>`:""}
-<p class="small muted" style="margin:10px 0 0">${L(`Submitted ${day(s.at)} · took ${s.min} of ${t.min} minutes`,`გაგზავნილია ${day(s.at)} · დახარჯა ${s.min} წუთი ${t.min}-დან`)}</p>
-${tc?`<div class="meta" style="margin-top:8px"><span class="small muted">${L("Work trace","მუშაობის კვალი")}:</span><span class="chip">${L(`${p}% typed`,`${p}% აკრეფილია`)}</span><span class="chip">${L(`${tc.pasted} characters pasted`,`${tc.pasted} სიმბოლო ჩასმულია`)}</span><span class="chip">${L(`left the tab ${tc.away}×`,`ჩანართიდან გავიდა ${tc.away}-ჯერ`)}</span>${s.fu?`<span class="chip">${L(`follow-up in ${s.fu.sec}s`,`კითხვას უპასუხა ${s.fu.sec} წამში`)}</span>`:""}</div>`:""}</div>`}
+function form(t, prev) {
+  const d = load(dKey(t.id), null) || { ans: prev ? Object.assign({}, prev.ans) : {} };
+  const inp = q => { const v = esc(d.ans[q.k] || ""), req = q.req ? "required" : "", n = `name="${esc(q.k)}" ${req} data-q`;
+    if (q.t === "long") return `<textarea ${n} rows="7" maxlength="8000">${v}</textarea>`;
+    if (q.t === "url") return `<input ${n} type="url" placeholder="https://" value="${v}">`;
+    if (q.t === "num") return `<input ${n} inputmode="decimal" value="${v}">`;
+    return `<input ${n} value="${v}" maxlength="300">`; };
+  return `<form class="form brief" data-form="submit" data-task="${esc(t.id)}"><h2>${prev ? L("Improve and hand in again", "გააუმჯობესე და ხელახლა ჩააბარე") : L("Your work", "შენი ნამუშევარი")}</h2>
+    <p class="small muted" style="margin:0">${L("Your draft saves itself on this computer. The time you work and how much you type or paste is recorded and shown to the Manager.", "შენი მონახაზი ამ კომპიუტერზე თავისით ინახება. მუშაობის დრო და რამდენს კრეფ ან სვამ, ფიქსირდება და მენეჯერს ეჩვენება.")}</p>
+    ${t.q.map(q => `<label>${tt(t, q.label)}${q.req ? "" : ` <span class="muted small">(${L("optional", "არასავალდებულო")})</span>`}${inp(q)}</label>`).join("")}
+    <label>${L("Screenshot or PDF", "სქრინშოტი ან PDF")} <span class="muted small">(${L("optional, up to 700 KB", "არასავალდებულო, 700 KB-მდე")})</span><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" data-act="attach"></label>
+    <p class="small" id="filemsg">${d.file ? `${L("Attached:", "მიმაგრებულია:")} ${esc(d.file.name)} <button type="button" class="link" data-act="unattach">${L("Remove", "წაშლა")}</button>` : ""}</p>
+    <p class="warn" id="msg"></p><div><button class="btn hib">${L("Hand in and start the interview", "ჩაბარება და ინტერვიუს დაწყება")}</button></div></form>`;
+}
 
-function task(id){const t=T(id);if(!t)return `<section class="band"><div class="wrap"><h2>${L("Task not found","დავალება ვერ მოიძებნა")}</h2><a href="#tasks">${L("Back to tasks","დავალებებზე დაბრუნება")}</a></div></section>`;
-const s=db.subs[id],sh=db.shifts[id],g=s&&s.g,who=tr(t.who),ticks=s?s.checks||t.st.map(()=>1):sh?sh.checks:[];
-const box=i=>`<span class="box ${ticks[i]?"y":""}">${ticks[i]?"✓":""}</span>`;
-const list=t.st.map((x,i)=>sh&&!sh.fu?`<button type="button" class="check" data-act="tick" data-i="${i}">${box(i)}<span>${esc(tr(x))}</span></button>`:`<div class="check">${box(i)}<span>${esc(tr(x))}</span></div>`).join("");
-/* left column, under the brief: answer box, follow-up question, or the submitted work */
-const work=sh&&sh.fu?`<div class="entry" style="margin-top:20px"><div class="small muted">${L("One quick question before you clock out","ერთი მოკლე კითხვა ცვლის დასრულებამდე")} · ${esc(who)}</div>
-<h3 style="margin-top:6px">${esc(tr(sh.fu.q))}</h3><textarea id="fua" rows="4" placeholder="${L("Answer in your own words","უპასუხე შენი სიტყვებით")}">${esc(sh.fuDraft||"")}</textarea>
-<p class="small muted">${L("Pasting is switched off here. You have about two minutes:","აქ ტექსტის ჩასმა გამორთულია. გაქვს დაახლოებით ორი წუთი:")} <b id="fclock"></b></p><p class="warn" id="msg"></p>
-<button class="btn hib" type="button" data-act="fu">${L("Clock out","ცვლის დასრულება")}</button></div>`
-:sh?`<div class="entry" style="margin-top:20px"><h3>${L("Your answer","შენი პასუხი")}</h3><textarea id="ans" rows="10" placeholder="${L("Write your answer, code or explanation here","აქ ჩაწერე პასუხი, კოდი ან ახსნა")}">${esc(sh.draft)}</textarea>
-<input id="lnk" type="url" placeholder="${L("Link to your design or code (optional)","დიზაინის ან კოდის ბმული (არასავალდებულო)")}" value="${esc(sh.link)}">
-<p class="small muted">${L("Saved as you type. The reviewer also sees your work trace: time taken, how much was typed or pasted, and how often you left this tab.","პასუხი წერისას ავტომატურად ინახება. შემფასებელი ხედავს მუშაობის კვალსაც: დახარჯულ დროს, რამდენი აკრიფე ან ჩასვი და რამდენჯერ დატოვე ეს ჩანართი.")}</p><p class="warn" id="msg"></p>
-<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="btn hib" type="button" data-act="submit">${L("Submit work","ნამუშევრის გაგზავნა")}</button><button class="link small" type="button" data-act="cancel">${stop===id?L("Click again: the shift is cancelled and this answer is deleted","დააჭირე კიდევ ერთხელ: ცვლა გაუქმდება და ეს პასუხი წაიშლება"):L("Cancel this shift","ცვლის გაუქმება")}</button></div></div>`
-:s?submission(s,t):"";
-/* right column: score, waiting note, or the shift ticket */
-const crit=g?[[L("Covered the checklist","ჩამონათვალის შესრულება"),g.c,40],[L("Quality of the work","ნამუშევრის ხარისხი"),g.q,40],[L("Communication","კომუნიკაცია"),g.m,20]]:[];
-const side=g?`<div class="brief"><div class="small muted">${L("Feedback from","უკუკავშირი:")} ${own(g.by,s.bi)}</div><div class="score">${total(g)}<span style="font-size:22px">/100</span></div>
-${g.sup?`<span class="chip" style="margin-top:8px">${L("Done in class, supervised","შესრულებულია კლასში, მასწავლებლის მეთვალყურეობით")}</span>`:""}
-${crit.map(r=>`<div class="small" style="display:flex;justify-content:space-between;margin-top:10px"><span>${r[0]}</span><b>${r[1]}/${r[2]}</b></div><div class="meter"><i style="width:${r[1]/r[2]*100}%"></i></div>`).join("")}
-<span class="q">„${own(g.fb,s.bi)}“</span><a class="btn" href="#profile" style="margin-top:16px">${L("Back to profile","პროფილზე დაბრუნება")}</a></div>`
-:s?`<div class="brief"><h3>${L("Waiting for review","ელოდება შეფასებას")}</h3><p>${L("A reviewer scores your work on three things: the checklist, quality and communication. The score and feedback then appear here and in your portfolio.","შემფასებელი ნამუშევარს სამი კრიტერიუმით აფასებს: ჩამონათვალის შესრულება, ხარისხი და კომუნიკაცია. ქულა და უკუკავშირი შემდეგ აქ და შენს პორტფოლიოში გამოჩნდება.")}</p>
-<p class="small muted" style="margin-bottom:0">${L("In this demo the reviewer works at the","ამ დემოში ნამუშევრებს აფასებენ გვერდზე:")} <a href="#review">${L("Review desk","შეფასების მაგიდა")}</a>.</p></div>`
-:`<div class="ticket" style="transform:none"><div class="row"><span>${sh?L("ON THE CLOCK","დრო მიდის"):L("READY","მზად ხარ?")}</span><span>${t.min}:00 ${L("budget","ლიმიტი")}</span></div><div class="clock" id="tclock" style="margin:14px 0">00:00</div>
-<div class="small">${sh?L("Tick the checklist as you go. Your answer goes in the box below the brief.","მუშაობისას მონიშნე ჩამონათვალის პუნქტები. პასუხი დავალების ქვემოთ ჩაწერე."):db.user?L("The clock starts when you punch in. You can take longer than the budget, but the time is recorded.","დროის ათვლა ცვლის დაწყებისთანავე იწყება. ლიმიტზე მეტი დროც შეგიძლია დახარჯო, მაგრამ ის ჩაიწერება."):L("Create a free profile first, then punch in.","ჯერ შექმენი უფასო პროფილი, შემდეგ დაიწყე ცვლა.")}</div>
-${sh?"":`<div style="margin-top:14px"><button class="btn" type="button" data-act="punch">${L("Punch in","ცვლის დაწყება")}</button></div>`}</div>`;
-return `<section class="band"><div class="wrap"><a href="#tasks" class="small">← ${L("All tasks","ყველა დავალება")}</a><h1 style="margin-top:10px">${esc(tr(t.t))}</h1>
-<div class="meta" style="margin-bottom:22px"><span class="chip">${tr(t.f)}</span><span class="chip">${tr(t.lvl)}</span><span class="chip">${t.min} ${L("min","წთ")}</span>${t.sk.map(k=>`<span class="chip">${tr(k)}</span>`).join("")}</div>
-<div class="two"><div><div class="brief"><div class="from"><div class="av">${esc(who[0])}</div><div><b>${esc(who)}</b><div class="small muted">${esc(tr(t.co))}</div></div></div>
-<p>${esc(brief(t,s&&s.nums))}</p><h3 style="margin-top:18px">${L("Checklist","ჩამონათვალი")}</h3>${list}</div>${work}</div>
-<aside class="side">${side}</aside></div></div></section>`}
+async function mine() {
+  if (!me) return login();
+  await loadMe();
+  if (!me) return login();
+  if (me.role === "employer") return company();
+  const subs = (await api("subs")).subs, certs = extra.certs || [], inv = extra.invites || [];
+  const acc = subs.filter(s => s.status === "accepted"), avg = acc.length ? Math.round(acc.reduce((a, s) => a + s.score, 0) / acc.length) : 0;
+  const link = location.origin + location.pathname + "#p-" + me.id;
+  return `<section class="wrap band">
+    <div class="pro"><div class="av big">${init(me.name)}</div><div><h1>${esc(me.name)}</h1><div class="meta">${me.school ? `<span class="chip">${esc(me.school)}</span>` : ""}${me.grade ? `<span class="chip">${me.grade === "uni" ? L("University", "უნივერსიტეტი") : esc(me.grade) + " " + L("grade", "კლასი")}</span>` : ""}${me.city ? `<span class="chip">${esc(me.city)}</span>` : ""}</div>${me.bio ? `<p style="margin:10px 0 0">${esc(me.bio)}</p>` : ""}</div>
+    <div class="noprint" style="display:grid;gap:8px"><a class="btn open" href="#p-${esc(me.id)}">${L("Public profile", "საჯარო პროფილი")}</a><a class="btn ghost" style="color:inherit;border-color:currentColor" href="#edit">${L("Edit profile", "პროფილის რედაქტირება")}</a></div></div>
+    <div class="stats"><div class="stat"><b>${acc.length}</b>${L("tasks accepted", "მიღებული დავალება")}</div><div class="stat"><b>${avg || "-"}${avg ? "%" : ""}</b>${L("average score", "საშუალო ქულა")}</div>
+      <div class="stat"><b>${subs.filter(s => s.status !== "accepted").length}</b>${L("in progress", "მიმდინარე")}</div><div class="stat"><b>${certs.length}</b>${L("certificates", "სერტიფიკატი")}</div><div class="stat"><b>${inv.length}</b>${L("employer invites", "მოწვევა")}</div></div>
+    <div class="brief share"><b>${L("Share your profile with an employer", "გაუზიარე პროფილი დამსაქმებელს")}</b><div class="small muted">${L("Send this link by email, LinkedIn or Telegram. It shows only your accepted work and certificates.", "გაგზავნე ეს ბმული ელფოსტით, LinkedIn-ით ან ტელეგრამით. ის მხოლოდ მიღებულ ნამუშევარს და სერტიფიკატებს აჩვენებს.")}</div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input readonly value="${esc(link)}" id="sharelink" style="flex:1;min-width:220px"><button class="btn" data-act="copy">${L("Copy link", "ბმულის კოპირება")}</button></div><p class="small" id="copymsg"></p></div>
+    <div class="cols"><div><div class="sec"><h2>${L("My work", "ჩემი ნამუშევარი")} <span>${subs.length}</span></h2>
+      ${subs.length ? `<div class="list">${subs.map(s => { const t = T(s.task_id) || { title: s.task_id, co: "" };
+        return `<a class="entry row" href="#task-${esc(s.task_id)}"><div><b>${tt(t, t.title)}</b><div class="small muted">${tt(t, t.co)} · ${when(s.updated)}${s.tries > 1 ? " · " + L("try", "ცდა") + " " + s.tries : ""}</div></div><div class="meta">${chip(s.status)}${s.score != null ? `<b>${s.score}%</b>` : ""}</div></a>`; }).join("")}</div>`
+        : `<p class="muted">${L("Nothing yet.", "ჯერ არაფერია.")} <a href="#tasks">${L("Pick your first task", "აირჩიე პირველი დავალება")}</a></p>`}</div>
+      <div class="sec"><h2>${L("Certificates", "სერტიფიკატები")}</h2><div class="certs">${certs.map(certCard).join("") || `<p class="muted">${L("Pass a task to earn your first certificate.", "გაიარე დავალება და მიიღე პირველი სერტიფიკატი.")}</p>`}</div></div></div>
+    <div class="sec"><h2>${L("Employer invites", "დამსაქმებლის მოწვევები")}</h2>${inv.length ? inv.map(i => `<div class="feed"><div class="av s">${init(i.co || i.by)}</div><div><b>${esc(i.co || i.by)}</b> <span class="small muted">${esc(i.by)} · ${when(i.at)}</span><p style="margin:4px 0 0">${esc(i.msg)}</p></div></div>`).join("") : `<p class="muted small">${L("No invites yet. Employers see your accepted work and can invite you.", "მოწვევები ჯერ არ არის. დამსაქმებლები ხედავენ შენს მიღებულ ნამუშევარს და შეუძლიათ მოგიწვიონ.")}</p>`}
+      <div style="margin-top:20px"><button class="link" data-act="logout">${L("Log out", "გასვლა")}</button></div></div></div></section>`;
+}
 
-function profile(){const u=db.user,st=stats(),cs=certs(),sk=skills(),bd=badges(),wk=weeks(),mx=Math.max(1,...wk.map(w=>w.n)),pend=pending();
-const role=[L(`Grade ${u.grade} student`,`მე-${u.grade} კლასის მოსწავლე`),ut(u.school),ut(u.city)].filter(Boolean).map(esc).join(" · ");
-const none=t=>`<p class="muted" style="margin:0">${t}</p>`;
-return `<section class="band"><div class="wrap">
-<div class="pro"><div class="av big">${esc(ut(u.n)[0])}</div><div><h1>${esc(ut(u.n))}</h1><div style="opacity:.8;margin-bottom:10px">${role} · ${tr(u.f)} · ${L("member since","წევრია")} ${day(u.joined)}</div>
-<div class="meta"><span class="chip open">${L("Open to internships","ღიაა სტაჟირებისთვის")}</span>${u.demo?ME.links.map(l=>`<span class="chip">${l}</span>`).join(""):""}</div></div>
-<div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap">${u.demo?"":`<a class="btn ghost" href="#edit" style="color:inherit;border-color:currentColor">${L("Edit profile","პროფილის რედაქტირება")}</a>`}<button class="btn hib" type="button" data-act="print">${L("Print or save as PDF","ბეჭდვა ან PDF-ად შენახვა")}</button></div></div>
-<div class="stats">
-<div class="stat"><b>${st.n}</b><span class="small muted">${L("Shifts scored","შეფასებული ცვლა")}</span><br><em>${L(`${pend.length} in review`,`${pend.length} ფასდება`)}</em></div>
-<div class="stat"><b>${st.n?st.avg:"–"}</b><span class="small muted">${L("Average score","საშუალო ქულა")}</span><br><em>${L("out of 100","100-დან")}</em></div>
-<div class="stat"><b>${st.mins<60?st.mins+L(" min"," წთ"):(st.mins/60).toFixed(1)+L("h","სთ")}</b><span class="small muted">${L("Time working","ნამუშევარი დრო")}</span><br><em>${L(`${st.onTime} of ${st.n} on time`,`${st.n}-დან ${st.onTime} დროულად`)}</em></div>
-<div class="stat"><b>${cs.filter(c=>c.ok).length}</b><span class="small muted">${L("Certificates","სერტიფიკატი")}</span><br><em>${L(`${cs.filter(c=>!c.ok).length} in progress`,`${cs.filter(c=>!c.ok).length} მიმდინარე`)}</em></div>
-<div class="stat"><b>${db.invites.length}</b><span class="small muted">${L("Employer invites","დამსაქმებლის მოწვევა")}</span><br><em>&nbsp;</em></div></div>
-<div class="cols"><div>
-<div class="sec"><h2>${L("Certificates","სერტიფიკატები")} <span>${L(`${NEED} scored shifts in a field, average ${PASS}+`,`${NEED} შეფასებული ცვლა ერთ სფეროში, საშუალო ${PASS}+`)}</span></h2><div class="certs">${cs.map(c=>c.ok
-  ?`<div class="cert">${seal}<div class="small muted">${L("Certificate","სერტიფიკატი")} · ${tr(c.f)}</div><h3>${tr(c.t)}</h3><div class="small">${L(`${c.n} shifts, average ${c.avg}`,`${c.n} ცვლა, საშუალო ${c.avg}`)}</div><div class="id">${L("Issued","გაცემულია")} ${day(c.at)} · <a href="#verify-${c.id}">ID ${c.id}</a></div></div>`
-  :`<div class="cert wip"><div class="small muted">${L("In progress","მიმდინარე")}</div><h3>${tr(c.t)}</h3><div class="small">${c.n<NEED?L(`${c.n} of ${NEED} shifts scored`,`${c.n}/${NEED} ცვლა შეფასებულია`):L(`Average ${c.avg}, needs ${PASS}`,`საშუალო ${c.avg}, საჭიროა ${PASS}`)}</div><div class="meter" style="margin-top:10px"><i style="width:${Math.min(1,c.n/NEED)*100}%"></i></div></div>`).join("")}</div>
-${cs.length?"":none(L("No certificates yet. Your first scored shift starts one.","სერტიფიკატები ჯერ არ არის. პირველი შეფასებული ცვლის შემდეგ აქ გამოჩნდება მიმდინარე სერტიფიკატი."))}</div>
-<div class="sec"><h2>${L("Completed work","შესრულებული სამუშაო")} <span>${st.n+pend.length} ${L("shifts","ცვლა")}</span></h2><div class="list">
-${pend.map(s=>{const t=T(s.id);return `<div class="entry"><div class="top"><div><h3 style="margin:0">${esc(tr(t.t))}</h3><div class="small muted">${esc(tr(t.co))} · ${tr(t.f)} · ${day(s.at)}</div></div><span class="wait">${L("In review","ფასდება")}</span></div><a class="small" href="#task-${s.id}" style="display:inline-block;margin-top:10px">${L("See the work","ნამუშევრის ნახვა")}</a></div>`}).join("")}
-${st.g.slice().reverse().map(s=>{const t=T(s.id);return `<div class="entry"><div class="top"><div><h3 style="margin:0">${esc(tr(t.t))}</h3><div class="small muted">${esc(tr(t.co))} · ${tr(t.f)} · ${day(s.at)}</div></div><b style="font-size:26px">${total(s.g)}<span class="small muted">/100</span></b></div>
-<span class="q">„${own(s.g.fb,s.bi)}“ <span class="muted small">${own(s.g.by,s.bi)}</span></span><a class="small" href="#task-${s.id}" style="display:inline-block;margin-top:10px">${L("See the work","ნამუშევრის ნახვა")}</a></div>`}).join("")}
-${st.n+pend.length?"":`${none(L("Nothing here yet.","აქ ჯერ არაფერია."))}<p><a class="btn" href="#tasks">${L("Start your first shift","დაიწყე პირველი ცვლა")}</a></p>`}</div></div>
-</div><div>
-${ut(u.bio)?`<div class="sec brief"><h3>${L("About","ჩემ შესახებ")}</h3><p style="margin:0">${esc(ut(u.bio))}</p></div>`:""}
-<div class="sec"><h2>${L("Activity","აქტივობა")} <span>${L("scored shifts per week","შეფასებული ცვლა კვირაში")}</span></h2><div class="chart">${wk.map((w,i)=>`<div class="${w.n?"":"z"} ${i===11?"now":""}" style="height:${w.n?w.n/mx*100:2}%">${w.n?`<span>${w.n}</span>`:""}</div>`).join("")}</div>
-<div class="cax">${wk.map((w,i)=>`<span>${i%3===0||i===11?w.a.getDate()+" "+tr(MON[w.a.getMonth()]):""}</span>`).join("")}</div></div>
-<div class="sec"><h2>${L("Skills","უნარები")} <span>${L("from scored work","შეფასებული ნამუშევრიდან")}</span></h2>${sk.map(k=>`<div class="skill"><span>${tr(k[0])}</span><div class="meter"><i style="width:${k[1]}%"></i></div><b>${k[1]}</b></div>`).join("")||none(L("Skills appear after your first scored shift.","უნარები პირველი შეფასებული ცვლის შემდეგ გამოჩნდება."))}</div>
-<div class="sec"><h2>${L("Badges","ბეჯები")}</h2><div class="badges">${bd.map(b=>`<div class="badge"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2l11 6v14l-11 6-11-6V8z" fill="${b[2]}"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>${tr(b[1])}</div>`).join("")}</div>${bd.length?"":none(L("No badges yet.","ბეჯები ჯერ არ არის."))}</div>
-<div class="sec brief"><h3>${L("Employer interest","დამსაქმებლების ინტერესი")}</h3>${db.invites.slice().reverse().map(v=>`<div class="feed"><div class="av s">${esc(tr(v.co)[0])}</div><div><b>${esc(tr(v.co))}</b> ${L("invited you to a paid trial task","მოგიწვია ანაზღაურებად საცდელ დავალებაზე")}<div class="small muted">${day(v.at)}</div></div></div>`).join("")||none(L("No invites yet. Employers find you on the employer page.","მოწვევები ჯერ არ არის. დამსაქმებლები შენს პროფილს თავიანთ გვერდზე ხედავენ."))}</div>
-</div></div>
-<p class="small noprint" style="margin-top:10px"><button class="link" type="button" data-act="reset">${sure?L("Click again to delete this profile and all its work","დააჭირე კიდევ ერთხელ, რომ წაშალო პროფილი და ყველა ნამუშევარი"):L("Sign out and clear this browser's data","გასვლა და ამ ბრაუზერის მონაცემების წაშლა")}</button></p>
-</div></section>`}
+function edit() {
+  if (!me) return login();
+  const s = me.role === "student";
+  return `<section class="wrap band narrow"><form class="form" data-form="edit"><h2>${L("Edit profile", "პროფილის რედაქტირება")}</h2>
+    <label>${L("Full name", "სახელი და გვარი")}<input name="name" required maxlength="80" value="${esc(me.name)}"></label>
+    ${s ? `<label>${L("School or university", "სკოლა ან უნივერსიტეტი")}<input name="school" maxlength="120" value="${esc(me.school)}"></label>
+    <label>${L("Grade or year", "კლასი ან კურსი")}<select name="grade">${["8", "9", "10", "11", "12", "uni"].map(g => `<option value="${g}" ${me.grade === g ? "selected" : ""}>${g === "uni" ? L("University", "უნივერსიტეტი") : g + " " + L("grade", "კლასი")}</option>`).join("")}</select></label>`
+    : `<label>${L("Company", "კომპანია")}<input name="company" required maxlength="80" value="${esc(me.company)}"></label><label>${L("Your role", "შენი პოზიცია")}<input name="title" maxlength="80" value="${esc(me.title)}"></label>`}
+    <label>${L("City", "ქალაქი")}<input name="city" maxlength="60" value="${esc(me.city)}"></label>
+    <label>${s ? L("About you (what you like, what work you want)", "შენ შესახებ (რა გიყვარს, რა სამუშაო გინდა)") : L("About the company", "კომპანიის შესახებ")}<textarea name="bio" rows="3" maxlength="600">${esc(me.bio)}</textarea></label>
+    <p class="warn" id="msg"></p><div><button class="btn">${L("Save", "შენახვა")}</button> <a href="#me" style="margin-left:10px">${L("Cancel", "გაუქმება")}</a></div></form></section>`;
+}
 
-function employers(){const st=stats(),u=db.user;
-const me=u&&st.n?{n:ut(u.n),f:u.f,done:st.n,avg:st.avg,sk:skills().slice(0,3).map(k=>k[0]),bio:ut(u.bio)||L(`Grade ${u.grade} student, ${ut(u.city)}`,`მე-${u.grade} კლასის მოსწავლე, ${ut(u.city)}`),own:1}:null;
-const list=(me?[me]:[]).concat(CANDS.filter(c=>!(c.me&&u&&u.demo))).filter(c=>filter==="All"||c.f.split("|")[0]===filter);
-const sent=db.invites.some(v=>v.co===CO[asCo]);
-return `<section class="band"><div class="wrap"><h1>${L("Hire people who already did the work","დაიქირავე ისინი, ვინც სამუშაო უკვე შეასრულა")}</h1><p class="lead muted">${L("Browse student portfolios by field and skill. You see finished tasks, scores and verified certificates, not just a CV.","დაათვალიერე მოსწავლეების პორტფოლიოები სფეროსა და უნარების მიხედვით. ნახავ დასრულებულ დავალებებს, ქულებს და დადასტურებულ სერტიფიკატებს და არა მხოლოდ CV-ს.")}</p>
-<label class="small inline">${L("You are browsing as","ათვალიერებ, როგორც")} <select id="asco">${Object.keys(CO).map(k=>`<option value="${k}" ${k===asCo?"selected":""}>${tr(CO[k])}</option>`).join("")}</select></label>
-${fbtns(filter)}<div class="grid">${list.map(c=>{const n=tr(c.n),inv=c.own?sent:db.invited[c.n];return `<article class="card"><div style="display:flex;gap:10px;align-items:center"><div class="av">${esc(n[0])}</div><div><h3>${esc(n)}</h3><div class="small muted">${tr(c.f)}</div></div></div>
-<p style="margin:0" class="small">${esc(tr(c.bio))}</p><div class="meta">${c.sk.map(k=>`<span class="chip">${tr(k)}</span>`).join("")}</div>
-<div class="small"><b>${c.done}</b> ${L("shifts · avg","ცვლა · საშ.")} <b>${c.avg}</b></div>
-<div class="foot">${c.own?`<a class="btn ghost" href="#profile">${L("View profile","პროფილის ნახვა")}</a>`:`<span></span>`}${inv?`<span class="done">✓ ${L("Invited","მოწვეულია")}</span>`:`<button class="btn" type="button" data-act="invite" data-n="${c.own?"":esc(c.n)}">${L("Invite","მოწვევა")}</button>`}</div></article>`}).join("")}</div>
-<div class="two" style="margin-top:44px">
-<form class="brief form" data-form="post"><h2>${L("Post a task","გამოაქვეყნე დავალება")}</h2><p class="muted" style="margin:0">${L("Write a short brief from your real work. Students try it for free and you see what they can do.","დაწერე მოკლე დავალება შენი რეალური სამუშაოდან. მოსწავლეები მას უფასოდ ცდიან, შენ კი ხედავ, რა შეუძლიათ.")}</p>
-<label>${L("Your name and role","შენი სახელი და პოზიცია")}<input name="who" required maxlength="50" placeholder="${L("Nino, Product lead","ნინო, პროდუქტის მენეჯერი")}"></label>
-<label>${L("Task title","დავალების სათაური")}<input name="t" required maxlength="70"></label>
-<label>${L("Field","სფერო")}<select name="f">${fieldOpts()}</select></label>
-<label>${L("Time budget in minutes","დროის ლიმიტი წუთებში")}<input name="min" type="number" min="15" max="90" value="30" required></label>
-<label>${L("Brief: what is the problem?","დავალება: რა პრობლემაა?")}<textarea name="b" rows="4" required maxlength="500"></textarea></label>
-<label>${L("Checklist, one step per line (at least 2)","ჩამონათვალი, თითო ხაზზე ერთი ნაბიჯი (მინიმუმ 2)")}<textarea name="st" rows="4" required></textarea></label>
-<p class="warn" id="msg"></p><button class="btn hib">${L("Publish to the task board","დაფაზე გამოქვეყნება")}</button></form>
-<form class="brief form" data-form="verify"><h2>${L("Verify a certificate","სერტიფიკატის გადამოწმება")}</h2><p class="muted" style="margin:0">${L("Type the ID printed on a student's certificate.","ჩაწერე მოსწავლის სერტიფიკატზე მითითებული ID.")}</p>
-<label>ID<input name="id" required placeholder="ET-WEB-00000"></label><button class="btn">${L("Check","შემოწმება")}</button></form>
-</div></div></section>`}
+/* ---------- 6. Employer pages ---------- */
+let rTab = "all";
+async function results() {
+  if (!me || me.role !== "employer") return login();
+  const subs = (await api("subs")).subs;
+  const tabs = [["all", L("All", "ყველა")], ["interview", L("Live interviews", "მიმდინარე ინტერვიუები")], ["accepted", L("Accepted", "მიღებული")], ["changes", L("Needs changes", "შესასწორებელი")]];
+  const list = subs.filter(s => rTab === "all" || s.status === rTab);
+  return `<section class="wrap band"><h1>${L("Results", "შედეგები")}</h1>
+    <p class="lead">${L("Every submission appears here the moment a student hands it in. Open one to follow the interview live and read the Manager's scores.", "ყოველი ნამუშევარი აქ ჩანს, როგორც კი მოსწავლე ჩააბარებს. გახსენი, რომ ინტერვიუს პირდაპირ უყურო და მენეჯერის ქულები წაიკითხო.")}</p>
+    <div class="filters">${tabs.map(([k, n]) => `<button class="${rTab === k ? "on" : ""}" data-tab="${k}">${n} (${k === "all" ? subs.length : subs.filter(s => s.status === k).length})</button>`).join("")}</div>
+    ${list.length ? `<div class="list">${list.map(s => { const t = T(s.task_id) || { title: s.task_id, co: "" };
+      return `<a class="entry row" href="#sub-${esc(s.id)}"><div class="from" style="margin:0"><div class="av s">${init(s.student)}</div><div><b>${esc(s.student)}</b><div class="small muted">${tt(t, t.title)} · ${when(s.updated)}${s.tries > 1 ? " · " + L("try", "ცდა") + " " + s.tries : ""}</div></div></div>
+      <div class="meta">${chip(s.status)}${s.status === "interview" ? `<span class="small muted">${s.answered}/3 ${L("answered", "პასუხი")}</span>` : ""}${s.score != null ? `<b>${s.score}%</b>` : ""}</div></a>`; }).join("")}</div>`
+      : `<p class="muted">${L("Nothing here yet.", "აქ ჯერ არაფერია.")}</p>`}</section>`;
+}
 
-function verify(id){const c=id&&certs().find(x=>x.ok&&x.id===id.toUpperCase()),u=db.user;
-return `<section class="band"><div class="wrap narrow"><a href="#employers" class="small">← ${L("For employers","დამსაქმებლებს")}</a><h1 style="margin-top:10px">${L("Verify a certificate","სერტიფიკატის გადამოწმება")}</h1>
-<form class="form" data-form="verify" style="margin-bottom:22px"><label>ID<input name="id" required value="${esc(id)}" placeholder="ET-WEB-00000"></label><button class="btn">${L("Check","შემოწმება")}</button></form>
-${c?`<div class="cert">${seal}<div class="done">✓ ${L("Valid certificate","სერტიფიკატი ნამდვილია")}</div><h3>${tr(c.t)}</h3>
-<div>${esc(ut(u.n))} · ${L(`Grade ${u.grade}`,`მე-${u.grade} კლასი`)}${ut(u.school)?" · "+esc(ut(u.school)):""}</div>
-<div class="small">${L(`${c.n} scored shifts in ${tr(c.f)}, average ${c.avg} out of 100`,`${c.n} შეფასებული ცვლა სფეროში „${tr(c.f)}“, საშუალო ${c.avg} 100-დან`)}</div>
-<div class="id">${L("Issued","გაცემულია")} ${day(c.at)} · ID ${c.id}</div><p style="margin:12px 0 0"><a class="btn" href="#profile">${L("See the work behind it","ნახე ნამუშევრები")}</a></p></div>`
-:id?`<p class="warn">${L("No certificate with this ID. In this demo, certificates live only in the browser where they were earned.","ასეთი ID-ით სერტიფიკატი ვერ მოიძებნა. ამ დემოში სერტიფიკატები მხოლოდ იმ ბრაუზერში ინახება, სადაც მიიღეს.")}</p>`:""}</div></section>`}
+async function report(id) {
+  if (!me) return login();
+  let sub;
+  try { sub = (await api("subs/" + encodeURIComponent(id))).sub; } catch (e) { return `<section class="wrap band"><p class="warn">${errText(e)}</p></section>`; }
+  const t = T(sub.task_id) || { title: sub.task_id, co: "", crit: [], q: [] };
+  const vs = sub.data.versions, v = vs[vs.length - 1], r = v.review;
+  const verdict = r ? `<div class="score">${r.score}%</div><div class="meta" style="margin:8px 0">${chip(sub.status)}${und(r.understanding)}</div>${scores(t, r)}
+      <h3 style="margin-top:14px">${L("Feedback to the student", "უკუკავშირი მოსწავლეს")}</h3><p class="q">${esc(r.fb)}</p>
+      ${r.notes ? `<h3>${L("Notes for employers", "შენიშვნები დამსაქმებლისთვის")}</h3><p class="q">${esc(r.notes)}</p>` : ""}${sub.cert ? `<p class="small">${L("Certificate", "სერტიფიკატი")} <a href="#verify-${esc(sub.cert)}">${esc(sub.cert)}</a></p>` : ""}`
+    : `<p class="wait">${L("The interview is still going. This page updates by itself.", "ინტერვიუ ჯერ მიმდინარეობს. გვერდი თავისით განახლდება.")}</p>`;
+  return `<section class="wrap band"><a href="#results" class="small">← ${L("All results", "ყველა შედეგი")}</a>
+    <div class="from" style="margin-top:14px"><div class="av">${init(sub.student)}</div><div><h1 style="margin:0">${esc(sub.student)}</h1><div class="small muted">${esc(sub.school)}${sub.grade ? " · " + (sub.grade === "uni" ? L("University", "უნივერსიტეტი") : esc(sub.grade) + " " + L("grade", "კლასი")) : ""} · <a href="#p-${esc(sub.student_id)}">${L("Public profile", "საჯარო პროფილი")}</a></div></div></div>
+    <h2 style="margin-top:8px">${tt(t, t.title)}</h2><div class="small muted">${L("Handed in", "ჩაბარდა")} ${when(v.at)}${vs.length > 1 ? " · " + L("try", "ცდა") + " " + vs.length : ""}</div>
+    <div class="two" style="margin-top:20px"><div>
+      <h3>${L("Work trace", "მუშაობის კვალი")}</h3>${traceLine(v.trace)}
+      <h3 style="margin-top:22px">${L("Interview", "ინტერვიუ")}</h3>${chatHtml(v, sub.status === "interview" && (!v.chat.length || !!v.chat[v.chat.length - 1].a))}
+      ${sub.status === "interview" && v.chat.length && !v.chat[v.chat.length - 1].a ? `<p class="wait">${L("Waiting for the student's answer…", "ველოდებით მოსწავლის პასუხს…")}</p>` : ""}
+      <h3 style="margin-top:22px">${L("The work", "ნამუშევარი")}</h3>${answersHtml(t, v)}
+      ${vs.length > 1 ? `<details style="margin-top:18px"><summary>${L("Earlier tries", "წინა ცდები")} (${vs.length - 1})</summary>${vs.slice(0, -1).map((x, i) => `<div class="entry" style="margin-top:10px"><b>${L("Try", "ცდა")} ${i + 1}</b> · ${x.review ? x.review.score + "%" : ""}${x.review ? `<p class="q">${esc(x.review.fb)}</p>` : ""}</div>`).join("")}</details>` : ""}
+    </div><aside class="side"><div class="brief"><h3>${L("AI Manager's verdict", "AI მენეჯერის დასკვნა")}</h3>${verdict}</div>
+      <div class="brief" style="margin-top:14px">${inviteForm(sub.student_id, sub.student)}</div></aside></div></section>`;
+}
+const inviteForm = (id, name) => `<form class="form" data-form="invite" data-student="${esc(id)}"><h3>${L("Invite", "მოწვევა")} ${esc(name)}</h3>
+  <textarea name="msg" rows="3" maxlength="1000" required>${esc(L(`Hi! We liked your work on EduTech. Could you come to ${me.company} next week for a 30-minute chat?`, `გამარჯობა! EduTech-ზე შენი ნამუშევარი მოგვეწონა. შეგიძლია მომავალ კვირას 30 წუთით მოხვიდე ${me.company}-ში გასაუბრებაზე?`))}</textarea>
+  <p class="warn" id="msg-${esc(id)}"></p><div><button class="btn">${L("Send invite", "მოწვევის გაგზავნა")}</button></div></form>`;
 
-/* ---------- 5. Actions ---------- */
-/* Fill the demo account. Dates are moved so the demo always looks recent. */
-function demo(){const ago=Date.now()-new Date(2026,10,24),when=d=>{const p=d.split("|")[0].split(" ");return new Date(+new Date(2026,MON.findIndex(m=>m.startsWith(p[1])),+p[0],12)+ago).toISOString()};
-db=fresh();db.user={id:"luka",demo:1,n:ME.n,grade:ME.grade,city:ME.city,school:"",f:ME.f,bio:ME.bio,joined:when("1 Sep")};
-for(const id in ME.done){const d=ME.done[id],c=Math.round(d.s*.4);
-  db.subs[id]={id,bi:1,at:when(d.d),min:d.m,ans:d.ex,nums:numsFor(T(id)),g:{c,q:c,m:d.s-2*c,fb:d.fb,by:T(id).who}}}
-db.invites=[{co:ME.invite,at:new Date(Date.now()-7*864e5).toISOString()}]}
+async function talent() {
+  if (!me || me.role !== "employer") return login();
+  const st = (await api("students")).students;
+  return `<section class="wrap band"><h1>${L("Students", "მოსწავლეები")}</h1><p class="lead">${L("Students with accepted work come first. Open a profile to see their work, or invite them.", "პირველ რიგში ჩანან მოსწავლეები მიღებული ნამუშევრით. გახსენი პროფილი ან მოიწვიე.")}</p>
+    <div class="grid">${st.map(s => `<article class="card"><div class="from" style="margin:0"><div class="av">${init(s.name)}</div><div><h3 style="margin:0">${esc(s.name)}</h3><div class="small muted">${esc(s.school)}${s.city ? " · " + esc(s.city) : ""}</div></div></div>
+      ${s.bio ? `<p class="small" style="margin:0">${esc(s.bio)}</p>` : ""}<div class="meta"><span class="chip">${s.done} ${L("accepted", "მიღებული")}</span>${s.avg != null ? `<span class="chip">${L("avg", "საშ.")} ${s.avg}%</span>` : ""}${s.invited ? `<span class="chip s-ok">${L("Invited", "მოწვეულია")}</span>` : ""}</div>
+      <div class="foot"><a href="#p-${esc(s.id)}">${L("Profile", "პროფილი")}</a>${s.invited ? "" : `<button class="btn ghost" data-act="invite" data-id="${esc(s.id)}" data-name="${esc(s.name)}">${L("Invite", "მოწვევა")}</button>`}</div><div id="inv-${esc(s.id)}"></div></article>`).join("")}</div></section>`;
+}
 
-const forms={
-join(d){const p={n:clean(d.n),school:clean(d.school),city:clean(d.city),grade:+d.grade,f:FIELDS[+d.f],bio:clean(d.bio)};
-  if(d.edit&&db.user){Object.assign(db.user,p);save();location.hash="profile";return}
-  db.user={id:"u"+Date.now(),...p,joined:new Date().toISOString()};
-  save();filter=db.user.f.split("|")[0];location.hash="tasks"},
-post(d){const st=clean(d.st).split("\n").map(x=>x.trim()).filter(Boolean);
-  if(st.length<2)return say(L("Write at least 2 checklist steps, one per line.","დაწერე მინიმუმ 2 ნაბიჯი, თითო ცალკე ხაზზე."));
-  db.tasks.push({id:"c"+Date.now(),custom:1,f:FIELDS[+d.f],t:clean(d.t),co:CO[asCo],who:clean(d.who),lvl:BEG,min:Math.min(90,Math.max(15,+d.min||30)),sk:[FIELDS[+d.f]],b:clean(d.b),st});
-  save();filter="All";location.hash="tasks"},
-verify(d){location.hash="verify-"+clean(d.id).toUpperCase()},
-grade(d,f){gradeForm(d,f)}};
+async function post() {
+  if (!me || me.role !== "employer") return login();
+  const own = posted.filter(t => t.owner === me.id);
+  return `<section class="wrap band"><div class="two"><form class="form" data-form="post"><h1>${L("Post a task", "დავალების გამოქვეყნება")}</h1>
+    <p class="muted" style="margin:0">${L("Describe a small real piece of work. The AI Manager will interview students and score them with your criteria.", "აღწერე პატარა ნამდვილი სამუშაო. AI მენეჯერი მოსწავლეებს ინტერვიუს ჩაუტარებს და შენი კრიტერიუმებით შეაფასებს.")}</p>
+    <label>${L("Title", "სათაური")}<input name="title" required maxlength="120"></label>
+    <label>${L("One-line summary", "ერთხაზიანი აღწერა")}<input name="sum" maxlength="300"></label>
+    <label>${L("Field", "სფერო")}<select name="f">${DATA.fields.map((f, i) => `<option value="${i}">${tr(f)}</option>`).join("")}</select></label>
+    <label class="inline">${L("Level", "დონე")} <select name="lvl"><option value="beg">${level("beg")}</option><option value="mid">${level("mid")}</option></select> ${L("Minutes", "წუთი")} <input name="min" type="number" min="10" max="600" value="60" style="width:100px"></label>
+    <label>${L("The brief: the situation and what you need", "ბრიფი: სიტუაცია და რა გჭირდება")}<textarea name="ctx" rows="5" required maxlength="3000"></textarea></label>
+    <label>${L("What to hand in (one per line)", "რა უნდა ჩააბარონ (თითო ხაზზე)")}<textarea name="deliver" rows="3"></textarea></label>
+    <label>${L("Criteria, one per line, as Name: description (2 to 8)", "კრიტერიუმები, თითო ხაზზე, ასე: სახელი: აღწერა (2-დან 8-მდე)")}<textarea name="crit" rows="4" required placeholder="${L("Correct numbers: the totals are right", "სწორი რიცხვები: ჯამები სწორია")}"></textarea></label>
+    <label>${L("Notes only the Manager sees: correct answers, what to check", "შენიშვნები მხოლოდ მენეჯერისთვის: სწორი პასუხები, რა შეამოწმოს")}<textarea name="key" rows="3" maxlength="2000"></textarea></label>
+    <label class="inline"><input type="checkbox" name="link"> ${L("Students must add a link to their work", "მოსწავლემ ნამუშევრის ბმული უნდა დაამატოს")}</label>
+    <p class="warn" id="msg"></p><div><button class="btn hib">${L("Publish task", "გამოქვეყნება")}</button></div></form>
+    <aside><h2>${L("Your tasks", "შენი დავალებები")}</h2>${own.length ? own.map(t => `<div class="entry" style="margin-bottom:10px"><b>${esc(t.title)}</b><div class="small muted">${field(t.f)} · ${day(t.created)}</div><div class="foot"><a href="#task-${esc(t.id)}">${L("View", "ნახვა")}</a><button class="link" data-act="deltask" data-id="${esc(t.id)}">${L("Delete", "წაშლა")}</button></div></div>`).join("") : `<p class="muted">${L("None yet.", "ჯერ არ არის.")}</p>`}<p class="warn" id="delmsg"></p></aside></div></section>`;
+}
 
-function act(a,b){const id=cur(),sh=db.shifts[id];
-if(a==="demo"){demo();save();location.hash="profile";paint()}
-else if(a==="punch"){if(!db.user){location.hash="join";return}
-  db.shifts[id]={start:Date.now(),checks:[],draft:"",link:"",typed:0,pasted:0,away:0};save();paint(true)}
-else if(a==="tick"&&sh){const i=+b.dataset.i,x=b.querySelector(".box");sh.checks[i]=!sh.checks[i];save();x.classList.toggle("y",sh.checks[i]);x.textContent=sh.checks[i]?"✓":""}
-else if(a==="submit"&&sh){if(sh.draft.trim().length<20)return say(L("Write your answer first (at least a couple of sentences).","ჯერ დაწერე პასუხი (მინიმუმ ორი-სამი წინადადება)."));
-  sh.end=Date.now();sh.fu={q:FOLLOW[hash(db.user.id+id)%FOLLOW.length],at:Date.now()};save();paint()}
-else if(a==="fu"&&sh){const ans=$("#fua").value.trim();if(ans.length<10)return say(L("Answer the question in a sentence or two.","უპასუხე კითხვას ერთი-ორი წინადადებით."));
-  db.subs[id]={id,at:new Date(sh.end).toISOString(),min:Math.max(1,Math.round((sh.end-sh.start)/6e4)),ans:sh.draft.trim(),link:sh.link.trim(),checks:T(id).st.map((x,i)=>!!sh.checks[i]),nums:numsFor(T(id)),
-    trace:{typed:sh.typed,pasted:sh.pasted,away:sh.away},fu:{q:sh.fu.q,a:ans,sec:Math.round((Date.now()-sh.fu.at)/1e3)}};
-  delete db.shifts[id];save();paint()}
-else if(a==="cancel"&&sh){if(stop!==id){stop=id;paint(true);return}stop=null;delete db.shifts[id];save();paint(true)}
-else if(a==="invite"){if(b.dataset.n)db.invited[b.dataset.n]=1;else db.invites.push({co:CO[asCo],at:new Date().toISOString()});save();paint(true)}
-else if(a==="print")window.print();
-else if(a==="reset"){if(!sure){sure=true;paint(true);return}db=fresh();save();location.hash="home";paint()}
-else if(typeof reviewAct==="function")reviewAct(a,b)}
+function company() {
+  return `<section class="wrap band"><div class="pro"><div class="av big">${init(me.company)}</div><div><h1>${esc(me.company)}</h1><div class="meta"><span class="chip">${esc(me.name)}${me.title ? ", " + esc(me.title) : ""}</span>${me.city ? `<span class="chip">${esc(me.city)}</span>` : ""}</div>${me.bio ? `<p style="margin:10px 0 0">${esc(me.bio)}</p>` : ""}</div>
+    <div class="noprint" style="display:grid;gap:8px"><a class="btn open" href="#results">${L("Results", "შედეგები")}</a><a class="btn ghost" style="color:inherit;border-color:currentColor" href="#edit">${L("Edit", "რედაქტირება")}</a></div></div>
+    <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px"><div class="stat"><b>${extra.invited || 0}</b>${L("invites sent", "გაგზავნილი მოწვევა")}</div><div class="stat"><b>${extra.posted || 0}</b>${L("tasks posted", "გამოქვეყნებული დავალება")}</div></div>
+    <p><a class="btn" href="#post">${L("Post a task", "დავალების გამოქვეყნება")}</a> <a class="btn ghost" href="#talent">${L("Students", "მოსწავლეები")}</a></p><button class="link" data-act="logout">${L("Log out", "გასვლა")}</button></section>`;
+}
 
-/* ---------- 6. Header, clock, routing and events ---------- */
-function clock(){clearInterval(timer);const id=cur(),live=Object.keys(db.shifts)[0];
-const secs=sh=>sh?((sh.end||Date.now())-sh.start)/1e3:0;
-const f=()=>{const h=$("#hclock"),t=$("#tclock"),c=$("#fclock"),sh=db.shifts[id];
-  if(h)h.textContent=mmss(secs(db.shifts[live]));
-  if(t){t.textContent=mmss(secs(sh));t.classList.toggle("over",secs(sh)>T(id).min*60)}
-  if(c&&sh&&sh.fu)c.textContent=mmss(120-(Date.now()-sh.fu.at)/1e3)};
-f();timer=setInterval(f,1000)}
+/* ---------- 7. Header, routing, live refresh, events ---------- */
+let rseq = 0, sig = "", live = 0;
+function header() {
+  document.documentElement.lang = lang; document.documentElement.dataset.theme = theme;
+  const h = location.hash.slice(1) || "home", on = k => h === k || h.startsWith(k + "-") ? "on" : "";
+  const links = !me ? [["tasks", L("Tasks", "დავალებები")], ["verify", L("Verify", "გადამოწმება")]]
+    : me.role === "student" ? [["tasks", L("Tasks", "დავალებები")], ["me", L("My work", "ჩემი ნამუშევარი")], ["verify", L("Verify", "გადამოწმება")]]
+    : [["results", L("Results", "შედეგები") + (live ? ` <span class="count">${live}</span>` : "")], ["talent", L("Students", "მოსწავლეები")], ["post", L("Post a task", "დავალება")], ["tasks", L("Tasks", "დავალებები")], ["verify", L("Verify", "გადამოწმება")]];
+  $("#nav").innerHTML = links.map(([k, n]) => `<a href="#${k}" class="${on(k) || (k === "results" && h.startsWith("sub-") ? "on" : "")}">${n}</a>`).join("");
+  $("#lang").textContent = lang === "ka" ? "EN" : "ქარ";
+  $("#lang").setAttribute("aria-label", L("Switch to Georgian", "ინგლისურზე გადართვა"));
+  $("#theme").innerHTML = theme === "dark" ? sun : moon;
+  $("#theme").setAttribute("aria-label", L("Switch theme", "თემის შეცვლა"));
+  $("#me").innerHTML = me ? `<span class="av s">${init(me.role === "employer" ? me.company : me.name)}</span><span>${esc(me.name.split(" ")[0])}</span>` : `<span>${L("Log in", "შესვლა")}</span>`;
+  $("#me").href = me ? "#me" : "#login";
+  $("#foot").innerHTML = `EduTech · TechSpark 2026 · ${L("Team EduTech, Kutaisi", "გუნდი EduTech, ქუთაისი")}`;
+}
+async function view(h) {
+  if (h === "home") return home();
+  if (h === "login") return me ? (location.hash = me.role === "employer" ? "#results" : "#tasks", "") : login();
+  if (h === "signup" || h === "signup-e") return signup(h === "signup-e" ? "employer" : "student");
+  if (h === "tasks") return tasks();
+  if (h.startsWith("task-")) return task(h.slice(5));
+  if (h === "me") return mine();
+  if (h === "edit") return edit();
+  if (h === "verify") return verify("");
+  if (h.startsWith("verify-")) return verify(h.slice(7));
+  if (h.startsWith("p-")) return publicProfile(h.slice(2));
+  if (h === "results") return results();
+  if (h.startsWith("sub-")) return report(h.slice(4));
+  if (h === "talent") return talent();
+  if (h === "post") return post();
+  return home();
+}
+async function paint(keepScroll) {
+  const h = location.hash.slice(1) || "home", seq = ++rseq, y = window.scrollY;
+  let html;
+  try { html = await view(h); } catch (e) { html = `<section class="wrap band"><p class="warn">${errText(e)}</p><button class="btn" data-act="reload">${L("Try again", "თავიდან ცდა")}</button></section>`; }
+  if (seq !== rseq) return;
+  app.innerHTML = html; header();
+  if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
+  wire();
+}
+/* After a page is drawn: start the interview step if one is due, and watch typing in the work form */
+function wire() {
+  const h = location.hash.slice(1);
+  const nb = document.querySelector('[data-act="next"]');
+  if (h.startsWith("task-") && !nb && document.querySelector(".typing") && me && me.role === "student") nextStep();
+  const f = document.querySelector('[data-form="submit"]');
+  if (f) trackForm(f);
+  const a = document.querySelector("[data-nopaste]");
+  if (a) { a.dataset.start = Date.now(); a.dataset.pastes = 0; a.focus({ preventScroll: true }); }
+}
+/* Ask the server to move the interview one step (first question, next question or final score) */
+async function nextStep() {
+  const h = location.hash.slice(1), t = h.slice(5);
+  if (busy) return;
+  const s = (await api("subs")).subs.find(x => x.task_id === t);
+  if (!s || s.status !== "interview") return;
+  busy = true; mgrErr = "";
+  try { await api("subs/" + s.id + "/next", { method: "POST", body: {} }); }
+  catch (e) { mgrErr = errText(e); }
+  busy = false;
+  if (location.hash.slice(1) === h) paint(true);
+}
 
-function chrome(){const u=db.user;document.documentElement.lang=lang;document.documentElement.dataset.theme=theme;
-$("#nav").innerHTML=[["home","Home|მთავარი"],["tasks","Tasks|დავალებები"],["profile","Profile|პროფილი"],["employers","For employers|დამსაქმებლებს"],["review","Review desk|შეფასება"]].map(n=>`<a href="#${n[0]}">${tr(n[1])}</a>`).join("");
-$("#lang").textContent=lang==="ka"?"EN":"ქარ";$("#lang").setAttribute("aria-label",L("Switch to Georgian","ინგლისურზე გადართვა"));
-$("#theme").innerHTML=theme==="light"?moon:sun;$("#theme").setAttribute("aria-label",theme==="light"?L("Dark mode","მუქი რეჟიმი"):L("Light mode","ნათელი რეჟიმი"));
-$("#me").href=u?"#profile":"#join";
-$("#me").innerHTML=u?`<span class="av s">${esc(ut(u.n)[0])}</span><span>${esc(firstName())}</span>`:`<span class="av s">+</span><span>${L("Sign up","რეგისტრაცია")}</span>`;
-$("#foot").textContent=L("EduTech · TechSpark 2026 prototype · Education theme. The companies and the sample candidates are made up for the demo. Your own profile and work stay in this browser.","EduTech · TechSpark 2026 პროტოტიპი · თემა: განათლება. კომპანიები და სანიმუშო კანდიდატები დემოსთვის არის გამოგონილი. შენი პროფილი და ნამუშევრები ამ ბრაუზერში რჩება.")}
+/* The work trace: start time, typed and pasted characters, time away from the page */
+let tracking = null;
+function trackForm(f) {
+  const id = f.dataset.task, key = dKey(id);
+  const d = load(key, null) || { ans: {} };
+  d.typed = d.typed || 0; d.pasted = d.pasted || 0; d.pastes = d.pastes || 0; d.away = d.away || 0;
+  const save = () => store(key, d);
+  tracking = { id, d, save };
+  f.addEventListener("beforeinput", e => {
+    if (!e.target.matches("[data-q]")) return;
+    if (!d.start) d.start = Date.now();
+    if (e.inputType === "insertText" || e.inputType === "insertLineBreak") d.typed += (e.data || "\n").length;
+  });
+  f.addEventListener("paste", e => {
+    if (!e.target.matches("[data-q]")) return;
+    if (!d.start) d.start = Date.now();
+    d.pastes++; d.pasted += ((e.clipboardData && e.clipboardData.getData("text")) || "").length; save();
+  });
+  f.addEventListener("input", e => { if (e.target.matches("[data-q]")) { d.ans[e.target.name] = e.target.value; save(); } });
+}
+document.addEventListener("visibilitychange", () => {
+  if (!tracking || !document.querySelector('[data-form="submit"]')) return;
+  const d = tracking.d;
+  if (document.hidden) d.hid = Date.now();
+  else if (d.hid && d.start) { d.away += (Date.now() - d.hid) / 60000; d.hid = 0; tracking.save(); }
+});
 
-function paint(keep){const h=location.hash.slice(1)||"home",u=db.user;if(h!=="profile")sure=false;if(!h.startsWith("task-"))stop=null;chrome();
-document.querySelectorAll("#nav a").forEach(a=>{const k=a.hash.slice(1);a.classList.toggle("on",h===k||(k==="tasks"&&h.startsWith("task-"))||(k==="employers"&&h.startsWith("verify")))});
-const y=window.scrollY;
-app.innerHTML=h==="tasks"?tasks():h.startsWith("task-")?task(h.slice(5)):h==="edit"?(u&&!u.demo?join(1):u?profile():join()):h==="profile"||h==="join"?(u?profile():join()):h==="employers"?employers():h==="review"?review():h.startsWith("verify")?verify(h.slice(7)):home();
-clock();window.scrollTo(0,keep?y:0)}
+/* Images are made smaller before upload so they fit the limit */
+async function shrink(file) {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+  const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+  return new File([b], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+}
+const b64 = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(file); });
 
-$("#lang").onclick=()=>{lang=lang==="ka"?"en":"ka";try{localStorage.setItem("et-lang",lang)}catch(e){}paint(true)};
-$("#theme").onclick=()=>{theme=theme==="light"?"dark":"light";try{localStorage.setItem("et-theme",theme)}catch(e){}chrome()};
-app.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)return act(b.dataset.act,b);
-  const f=e.target.closest("[data-f]");if(!f)return;filter=f.dataset.f;
-  const h=location.hash.slice(1);if(h==="tasks"||h==="employers")paint(true);else location.hash="tasks"});
-app.addEventListener("submit",e=>{e.preventDefault();const f=e.target;forms[f.dataset.form](Object.fromEntries(new FormData(f)),f)});
-app.addEventListener("change",e=>{if(e.target.id==="asco"){asCo=e.target.value;paint(true)}});
-/* Work trace: save the draft and count typing, pasting and leaving the tab */
-app.addEventListener("input",e=>{const sh=db.shifts[cur()];if(!sh)return;
-  if(e.target.id==="ans"){sh.draft=e.target.value;if(/^insert/.test(e.inputType)&&!/Paste|Drop/.test(e.inputType))sh.typed+=e.data?e.data.length:1;save()}
-  if(e.target.id==="lnk"){sh.link=e.target.value;save()}
-  if(e.target.id==="fua"){sh.fuDraft=e.target.value;save()}});
-app.addEventListener("paste",e=>{const sh=db.shifts[cur()];
-  if(e.target.id==="fua"){e.preventDefault();return}
-  if(sh&&e.target.id==="ans"){sh.pasted+=(e.clipboardData?e.clipboardData.getData("text"):"").length;save()}});
-app.addEventListener("drop",e=>{if(e.target.id==="fua")e.preventDefault()});
-document.addEventListener("visibilitychange",()=>{const sh=db.shifts[cur()];if(document.hidden&&sh&&!sh.end){sh.away++;save()}});
-window.addEventListener("hashchange",()=>paint());paint();
+const forms = {
+  async login(d) { const r = await api("login", { method: "POST", body: d }); tok = r.token; store("et-token", tok); await loadMe(); await poll(true); location.hash = me.role === "employer" ? "#results" : "#tasks"; },
+  async signup(d) { const r = await api("signup", { method: "POST", body: d }); tok = r.token; store("et-token", tok); await loadMe(); location.hash = me.role === "employer" ? "#results" : "#tasks"; },
+  async edit(d) { await api("me", { method: "PUT", body: d }); await loadMe(); location.hash = "#me"; },
+  async verify(d) { location.hash = "#verify-" + d.id.trim().toUpperCase(); },
+  async submit(d, f) {
+    const t = T(f.dataset.task), dr = (tracking && tracking.id === t.id) ? tracking.d : load(dKey(t.id), { ans: {} });
+    for (const q of t.q) { const v = (d[q.k] || "").trim();
+      if (q.req && !v) throw Object.assign(new Error(), { code: "x", msg: L("Please fill in: ", "შეავსე: ") + tr(q.label) });
+      if (q.t === "url" && v && !safeUrl(v)) throw Object.assign(new Error(), { code: "x", msg: L("This link must start with https:// : ", "ბმული https://-ით უნდა იწყებოდეს: ") + tr(q.label) }); }
+    const ans = {}; t.q.forEach(q => ans[q.k] = (d[q.k] || "").trim());
+    const trace = { min: dr.start ? Math.max(1, Math.round((Date.now() - dr.start) / 60000)) : 1, typed: dr.typed || 0, pasted: dr.pasted || 0, pastes: dr.pastes || 0, away: Math.round(dr.away || 0) };
+    await api("subs", { method: "POST", body: { task: t.id, ans, trace, file: dr.file || null, lang } });
+    store(dKey(t.id), null); tracking = null; mgrErr = "";
+    await paint(false); document.getElementById("work").scrollIntoView({ behavior: "smooth" });
+  },
+  async answer(d, f) {
+    const a = f.querySelector("textarea"), sec = Math.round((Date.now() - +a.dataset.start) / 1000);
+    f.querySelector("button").disabled = true; a.readOnly = true;
+    say(L("The Manager is reading your answer…", "მენეჯერი კითხულობს შენს პასუხს…"));
+    try { await api("subs/" + f.dataset.sub + "/answer", { method: "POST", body: { a: d.a, sec, pastes: +a.dataset.pastes || 0 } }); mgrErr = ""; }
+    catch (e) { if (e.data && e.data.sub) mgrErr = errText(e); else { f.querySelector("button").disabled = false; a.readOnly = false; throw e; } }
+    await paint(true);
+  },
+  async invite(d, f) {
+    await api("invites", { method: "POST", body: { student: f.dataset.student, msg: d.msg } });
+    f.outerHTML = `<p class="done">${L("Invite sent. The student sees it on their page.", "მოწვევა გაიგზავნა. მოსწავლე მას თავის გვერდზე ნახავს.")}</p>`;
+  },
+  async post(d) {
+    d.link = !!d.link; const r = await api("tasks", { method: "POST", body: d }); await loadTasks(); location.hash = "#task-" + r.id;
+  }
+};
+
+document.addEventListener("submit", async e => {
+  const f = e.target.closest("form[data-form]"); if (!f) return;
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f).entries());
+  if (f.querySelector('input[name="link"][type=checkbox]')) d.link = f.querySelector('input[name="link"][type=checkbox]').checked;
+  const b = f.querySelector("button:not([type=button])"); if (b) b.disabled = true;
+  const msgId = f.dataset.form === "invite" ? "msg-" + f.dataset.student : "msg";
+  try { await forms[f.dataset.form](d, f); }
+  catch (err) { say(err.msg || errText(err), msgId); }
+  if (b && b.isConnected) b.disabled = false;
+});
+
+document.addEventListener("paste", e => {
+  if (e.target.matches && e.target.matches("[data-nopaste]")) { e.preventDefault(); e.target.dataset.pastes = (+e.target.dataset.pastes || 0) + 1; say(L("Pasting is turned off in the interview. Type your answer.", "ინტერვიუში ჩასმა გამორთულია. პასუხი აკრიფე."));}
+});
+document.addEventListener("drop", e => { if (e.target.matches && e.target.matches("[data-nopaste]")) e.preventDefault(); });
+
+document.addEventListener("change", async e => {
+  if (!e.target.matches('[data-act="attach"]')) return;
+  const f = e.target.files[0]; if (!f || !tracking) return;
+  say(L("Uploading…", "იტვირთება…"), "filemsg");
+  try {
+    const small = await shrink(f);
+    if (small.size > 700000) throw Object.assign(new Error(), { code: "file_size" });
+    const r = await api("files", { method: "POST", body: { name: small.name, type: small.type, data: await b64(small) } });
+    tracking.d.file = r.file; tracking.save();
+    document.getElementById("filemsg").innerHTML = `${L("Attached:", "მიმაგრებულია:")} ${esc(r.file.name)} <button type="button" class="link" data-act="unattach">${L("Remove", "წაშლა")}</button>`;
+  } catch (err) { say(errText(err), "filemsg"); e.target.value = ""; }
+});
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button,[data-act]"); if (!b) return;
+  if (b.id === "lang") { lang = lang === "ka" ? "en" : "ka"; store("et-lang", lang); return paint(true); }
+  if (b.id === "theme") { theme = theme === "dark" ? "light" : "dark"; store("et-theme", theme); return header(); }
+  if (b.dataset.f !== undefined) { filter = +b.dataset.f; return paint(true); }
+  if (b.dataset.tab) { rTab = b.dataset.tab; return paint(true); }
+  const act = b.dataset.act; if (!act || act === "attach") return;
+  if (act === "demo") { const f = document.querySelector('[data-form="login"]'); f.elements.namedItem("email").value = b.dataset.email; f.elements.namedItem("password").value = "demo1234"; f.elements.namedItem("password").focus(); }
+  if (act === "logout") { try { await api("logout", { method: "POST", body: {} }); } catch (err) {} tok = ""; me = null; extra = {}; store("et-token", null); location.hash = "#home"; header(); }
+  if (act === "reload") paint(true);
+  if (act === "next") { mgrErr = ""; paint(true); }
+  if (act === "unattach" && tracking) { delete tracking.d.file; tracking.save(); document.getElementById("filemsg").textContent = ""; }
+  if (act === "copy") { const i = $("#sharelink"); i.select(); try { await navigator.clipboard.writeText(i.value); } catch (err) { document.execCommand("copy"); } say(L("Copied. Paste it into a message to an employer.", "დაკოპირდა. ჩასვი დამსაქმებლისთვის გაგზავნილ შეტყობინებაში."), "copymsg"); }
+  if (act === "download") { const t = T(b.dataset.id), url = URL.createObjectURL(new Blob([t.res.body], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = t.res.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  if (act === "file") { try { const f = await api("files/" + b.dataset.id); const bin = atob(f.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      window.open(URL.createObjectURL(new Blob([u8], { type: f.type })), "_blank", "noopener"); } catch (err) { alertMsg(errText(err)); } }
+  if (act === "invite") { const box = document.getElementById("inv-" + b.dataset.id); box.innerHTML = inviteForm(b.dataset.id, b.dataset.name); b.remove(); }
+  if (act === "deltask") { try { await api("tasks/" + b.dataset.id, { method: "DELETE" }); await loadTasks(); paint(true); } catch (err) { say(errText(err), "delmsg"); } }
+});
+const alertMsg = t => { const m = document.createElement("p"); m.className = "warn"; m.textContent = t; app.prepend(m); };
+
+/* Live refresh: every 5 seconds ask the server if anything changed, and redraw pages that show live data.
+   A page is not redrawn while someone is typing in it. */
+const LIVE = h => h === "results" || h.startsWith("sub-") || h === "me" || h === "talent";
+async function poll(quiet) {
+  if (!me || document.hidden) return;
+  try {
+    const s = await api("summary");
+    const changed = s.sig !== sig && !quiet; sig = s.sig;
+    if (me.role === "employer" && s.live !== live) { live = s.live; header(); }
+    const h = location.hash.slice(1), typing = document.activeElement && app.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (changed && LIVE(h) && !typing && !document.querySelector("details[open]")) paint(true);
+  } catch (e) {}
+}
+
+window.addEventListener("hashchange", () => { mgrErr = ""; paint(false); });
+(async function start() {
+  header();
+  app.innerHTML = `<section class="wrap band"><p class="wait">${L("Loading…", "იტვირთება…")}</p></section>`;
+  try { DATA = await (await fetch("tasks.json")).json(); } catch (e) {}
+  await Promise.all([loadMe(), loadTasks()]);
+  await paint(false);
+  await poll(true);
+  setInterval(poll, 5000);
+})();

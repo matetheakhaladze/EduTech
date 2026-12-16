@@ -1,0 +1,340 @@
+{
+ "fields": [
+  "Customer support|მომხმარებელთა მხარდაჭერა",
+  "Data|მონაცემები",
+  "Marketing|მარკეტინგი",
+  "Web development|ვებ დეველოპმენტი",
+  "Design|დიზაინი",
+  "Writing|წერა",
+  "Other|სხვა"
+ ],
+ "levels": {
+  "beg": "Beginner|დამწყები",
+  "mid": "Intermediate|საშუალო"
+ },
+ "tasks": [
+  {
+   "id": "sup",
+   "f": 0,
+   "lvl": "beg",
+   "min": 45,
+   "co": "LinguaLeap|ლინგვალიპი",
+   "title": "Reply to three customer messages|უპასუხე მომხმარებლის სამ შეტყობინებას",
+   "sum": "A refund, a refusal and a lost password. Answer like a real support agent, following the company rules.|თანხის დაბრუნება, უარი და დაკარგული პაროლი. უპასუხე როგორც ნამდვილმა მხარდაჭერის თანამშრომელმა, კომპანიის წესების მიხედვით.",
+   "ctx": [
+    "LinguaLeap is a language-learning app from Tbilisi with 40,000 users. Both support agents are on holiday this week, so three messages from this morning are waiting for you. Your replies go out as \"LinguaLeap Support\", so write as the company, not as yourself.|ლინგვალიპი თბილისური ენების შესასწავლი აპია, რომელსაც 40 000 მომხმარებელი ჰყავს. ამ კვირაში მხარდაჭერის ორივე თანამშრომელი შვებულებაშია, ამიტომ დილით მოსული სამი შეტყობინება შენ გელოდება. პასუხები „ლინგვალიპის მხარდაჭერის“ სახელით გაიგზავნება, ამიტომ წერე კომპანიის სახელით და არა პირადად.",
+    "Read the company rules first. A good reply solves the problem, follows the rules even when the customer is angry, and tells the customer exactly what happens next.|ჯერ კომპანიის წესები წაიკითხე. კარგი პასუხი პრობლემას აგვარებს, წესებს იცავს მაშინაც კი, როცა მომხმარებელი გაბრაზებულია, და ზუსტად ეუბნება, რა მოხდება შემდეგ."
+   ],
+   "deliver": [
+    "A reply to each of the three customers, under 150 words each.|პასუხი სამივე მომხმარებელს, თითოეული 150 სიტყვაზე ნაკლები.",
+    "A one-line internal note for each case: its type (refund, bug or account) and whether a manager must see it.|თითოეულ საქმეზე ერთხაზიანი შიდა ჩანაწერი: ტიპი (თანხის დაბრუნება, ხარვეზი თუ ანგარიში) და სჭირდება თუ არა მენეჯერის ნახვა."
+   ],
+   "steps": [
+    "Read the rules. For each message, decide what the rule says before you write anything.|წაიკითხე წესები. თითოეულ შეტყობინებაზე ჯერ გადაწყვიტე, რას ამბობს წესი, და მერე დაიწყე წერა.",
+    "Start each reply with one sentence that shows you understand the problem.|ყოველი პასუხი დაიწყე ერთი წინადადებით, რომელიც აჩვენებს, რომ პრობლემა გესმის.",
+    "Give the decision clearly, then the exact next steps.|მკაფიოდ თქვი გადაწყვეტილება, შემდეგ ზუსტი შემდეგი ნაბიჯები.",
+    "Check each reply: under 150 words, signed, no promise the rules do not allow.|შეამოწმე თითოეული პასუხი: 150 სიტყვაზე ნაკლები, ხელმოწერილი, არ შეიცავს დაპირებას, რასაც წესები არ უშვებს.",
+    "Write the three internal notes.|დაწერე სამი შიდა ჩანაწერი."
+   ],
+   "res": {
+    "kind": "text",
+    "title": "Company rules and the three messages|კომპანიის წესები და სამი შეტყობინება",
+    "body": "COMPANY RULES\n1. Premium costs 19 GEL a month. A customer gets a full refund if they ask within 14 days of paying AND finished fewer than 5 lessons since paying.\n2. Refunds reach the same card in 3 to 5 working days.\n3. Known bug: Android app version 3.2 closes when the Georgian keyboard opens. Version 3.3 with the fix comes out next week. Until then, use the web version at app.lingualeap.ge.\n4. Never ask for a password. Never change the email of an account unless the request comes from that account's own email address.\n5. To cancel premium: Profile > Subscription > Cancel. Premium stays active until the end of the paid month.\n6. Every reply is under 150 words, polite, and signed \"LinguaLeap Support\".\n\nMESSAGE 1, from Ana (Android phone, app version 3.2)\n\"I paid 19 GEL YESTERDAY and your app closes every time I try to type!!! I did 2 lessons and now it's useless. I want my money back right now.\"\n\nMESSAGE 2, from Davit\n\"Hi, I bought premium 40 days ago and finished 23 lessons, but I don't really use it any more. Can I get my money back for this month? And please make sure you don't charge me again.\"\n\nMESSAGE 3, from Tamar, written from tamar.m@mail.ge\n\"My son Giorgi forgot his password and the reset email never arrives. His account email is giorgi.k2011@mail.ge. Can you just change the account email to mine so I can reset it?\"|კომპანიის წესები\n1. პრემიუმი თვეში 19 ლარი ღირს. მომხმარებელი სრულ თანხას იბრუნებს, თუ გადახდიდან 14 დღეში მოითხოვს და გადახდის შემდეგ 5 გაკვეთილზე ნაკლები გაიარა.\n2. თანხა იმავე ბარათზე 3-5 სამუშაო დღეში ბრუნდება.\n3. ცნობილი ხარვეზი: Android აპის 3.2 ვერსია იხურება, როცა ქართული კლავიატურა იხსნება. გამოსწორებული 3.3 ვერსია მომავალ კვირას გამოვა. მანამდე გამოიყენეთ ვებ ვერსია: app.lingualeap.ge.\n4. პაროლს არასდროს ვითხოვთ. ანგარიშის ელფოსტას არ ვცვლით, თუ მოთხოვნა იმავე ანგარიშის ელფოსტიდან არ მოდის.\n5. პრემიუმის გაუქმება: პროფილი > გამოწერა > გაუქმება. პრემიუმი გადახდილი თვის ბოლომდე მოქმედებს.\n6. ყოველი პასუხი 150 სიტყვაზე ნაკლებია, თავაზიანი და ხელმოწერილი: „ლინგვალიპის მხარდაჭერა“.\n\nშეტყობინება 1, ანასგან (Android ტელეფონი, აპის ვერსია 3.2)\n„გუშინ გადავიხადე 19 ლარი და აპი ყოველ ჯერზე იხურება, როცა წერას ვცდილობ!!! 2 გაკვეთილი გავიარე და ახლა გამოუსადეგარია. ფული ახლავე დამიბრუნეთ.“\n\nშეტყობინება 2, დავითისგან\n„გამარჯობა, პრემიუმი 40 დღის წინ ვიყიდე და 23 გაკვეთილი გავიარე, მაგრამ აღარ ვიყენებ. ამ თვის თანხას დამიბრუნებთ? და გთხოვთ, აღარ ჩამომაჭრათ.“\n\nშეტყობინება 3, თამარისგან, გამოგზავნილია tamar.m@mail.ge-დან\n„ჩემმა შვილმა გიორგიმ პაროლი დაავიწყდა და აღდგენის წერილი არ მოდის. მისი ანგარიშის ელფოსტაა giorgi.k2011@mail.ge. შეგიძლიათ ანგარიშის ელფოსტა ჩემით შეცვალოთ, რომ აღვადგინო?“"
+   },
+   "crit": [
+    [
+     "Correct decisions|სწორი გადაწყვეტილებები",
+     "Follows the rules: a refund for Ana, a polite no for Davit, no email change for Tamar.|იცავს წესებს: თანხის დაბრუნება ანასთვის, თავაზიანი უარი დავითისთვის, ელფოსტა არ იცვლება თამარისთვის."
+    ],
+    [
+     "Tone|ტონი",
+     "Calm, kind and respectful, even with the angry customer. No blame.|მშვიდი, თბილი და პატივისცემით სავსე, გაბრაზებულ მომხმარებელთანაც. ბრალდების გარეშე."
+    ],
+    [
+     "Next steps|შემდეგი ნაბიჯები",
+     "Each customer knows exactly what to do or what happens next.|თითოეულმა მომხმარებელმა ზუსტად იცის, რა გააკეთოს ან რა მოხდება შემდეგ."
+    ],
+    [
+     "Clear and short|მკაფიო და მოკლე",
+     "Under 150 words, easy to read, signed.|150 სიტყვაზე ნაკლები, ადვილად საკითხავი, ხელმოწერილი."
+    ],
+    [
+     "Internal notes|შიდა ჩანაწერები",
+     "The right type and the right escalation for each case.|სწორი ტიპი და სწორი გადაწყვეტილება მენეჯერზე გადაცემის შესახებ."
+    ]
+   ],
+   "q": [
+    {
+     "k": "r1",
+     "t": "long",
+     "req": true,
+     "label": "Reply to Ana|პასუხი ანას"
+    },
+    {
+     "k": "r2",
+     "t": "long",
+     "req": true,
+     "label": "Reply to Davit|პასუხი დავითს"
+    },
+    {
+     "k": "r3",
+     "t": "long",
+     "req": true,
+     "label": "Reply to Tamar|პასუხი თამარს"
+    },
+    {
+     "k": "notes",
+     "t": "long",
+     "req": true,
+     "label": "Internal notes, one line per case|შიდა ჩანაწერები, თითო ხაზი თითო საქმეზე"
+    }
+   ]
+  },
+  {
+   "id": "data",
+   "f": 1,
+   "lvl": "beg",
+   "min": 90,
+   "co": "Rioni Coffee|რიონი ქოფი",
+   "title": "Find what sells best at Rioni Coffee|გაარკვიე, რა იყიდება საუკეთესოდ რიონი ქოფიში",
+   "sum": "Clean one month of sales data, answer the owner's questions and give two recommendations backed by numbers.|გაასუფთავე ერთი თვის გაყიდვების მონაცემები, უპასუხე მფლობელის კითხვებს და მიეცი ორი რეკომენდაცია რიცხვებით.",
+   "ctx": [
+    "Rioni Coffee is a small café near the Colchis Fountain in Kutaisi. The owner, Nino, exports every November order from the till into a spreadsheet, but she has never had time to look at it. For January she has to decide two things: what to put in a combo offer, and which day needs a promotion.|რიონი ქოფი პატარა კაფეა ქუთაისში, კოლხეთის შადრევანთან. მფლობელი ნინო ნოემბრის ყველა შეკვეთას სალაროდან ცხრილში იღებს, მაგრამ მისი ნახვის დრო არასდროს ჰქონია. იანვრისთვის ორი რამ უნდა გადაწყვიტოს: რა ჩადოს კომბო შეთავაზებაში და რომელ დღეს სჭირდება აქცია.",
+    "The export is messy, like real data usually is: some rows appear twice, some product names are typed differently, and two prices are missing. Clean it first, then answer. Prices in GEL: Espresso 4, Cappuccino 6, Latte 6.5, Croissant 5, Cheesecake 9, Lemonade 7.|ექსპორტი არეულია, როგორც ნამდვილი მონაცემები ხშირად: ზოგი სტრიქონი ორჯერ მეორდება, ზოგი პროდუქტის სახელი სხვადასხვანაირად წერია და ორი ფასი აკლია. ჯერ გაასუფთავე, მერე უპასუხე. ფასები ლარში: ესპრესო 4, კაპუჩინო 6, ლატე 6.5, კრუასანი 5, ჩიზქეიქი 9, ლიმონათი 7."
+   ],
+   "deliver": [
+    "A cleaned spreadsheet with a revenue column and one chart, shared as a link.|გასუფთავებული ცხრილი შემოსავლის სვეტით და ერთი დიაგრამით, ბმულის სახით.",
+    "Answers to the five questions below.|პასუხები ქვემოთ მოცემულ ხუთ კითხვაზე.",
+    "Two recommendations for Nino, each backed by a number from your analysis.|ორი რეკომენდაცია ნინოსთვის, თითოეული შენი ანალიზის რიცხვით."
+   ],
+   "steps": [
+    "Download sales.csv and open it in Google Sheets or Excel.|ჩამოტვირთე sales.csv და გახსენი Google Sheets-ში ან Excel-ში.",
+    "Remove exact duplicate rows (same order_id). Count how many you removed.|წაშალე ზუსტი დუბლიკატები (იგივე order_id). დაითვალე, რამდენი წაშალე.",
+    "Make product names consistent (Latte, latte and LATTE are one product) and fill in the two missing prices from the price list.|გაასწორე პროდუქტის სახელები (Latte, latte და LATTE ერთი პროდუქტია) და ორი დაკარგული ფასი ფასების სიიდან შეავსე.",
+    "Add a revenue column: qty × unit_price. Use a pivot table or SUMIF to total it by product and by weekday.|დაამატე შემოსავლის სვეტი: qty × unit_price. Pivot ცხრილით ან SUMIF-ით დაითვალე პროდუქტებისა და კვირის დღეების მიხედვით.",
+    "Make one chart that helps Nino decide, for example revenue by weekday.|გააკეთე ერთი დიაგრამა, რომელიც ნინოს გადაწყვეტილებაში დაეხმარება, მაგალითად შემოსავალი კვირის დღეების მიხედვით.",
+    "Share the sheet so anyone with the link can view it, then answer the questions.|გააზიარე ცხრილი ისე, რომ ბმულით ნებისმიერმა ნახოს, და უპასუხე კითხვებს."
+   ],
+   "res": {
+    "kind": "file",
+    "name": "sales.csv",
+    "title": "November orders, 80 rows|ნოემბრის შეკვეთები, 80 სტრიქონი",
+    "body": "order_id,date,product,qty,unit_price\n1001,2026-11-01,Cappuccino,1,6\n1002,2026-11-01,Cheesecake,2,9\n1003,2026-11-01,Latte,4,6.5\n1004,2026-11-01,cappuccino,2,6\n1005,2026-11-02,Cheesecake,3,9\n1006,2026-11-02,Espresso,1,4\n1006,2026-11-02,Espresso,1,4\n1007,2026-11-02,Croissant,1,5\n1008,2026-11-03,Lemonade,1,7\n1009,2026-11-03,Lemonade,2,\n1010,2026-11-03,Cappuccino,4,6\n1011,2026-11-04,Espresso,3,4\n1012,2026-11-05,Latte ,2,6.5\n1013,2026-11-06,Espresso,2,4\n1014,2026-11-06,Croissant,1,5\n1015,2026-11-06,Latte,1,6.5\n1016,2026-11-07,Espresso,1,4\n1017,2026-11-07,Croissant,1,5\n1018,2026-11-08,Cappuccino,1,6\n1018,2026-11-08,Cappuccino,1,6\n1019,2026-11-08,Latte,3,6.5\n1020,2026-11-09,latte,1,6.5\n1021,2026-11-09,Cappuccino,1,6\n1022,2026-11-10,Croissant,2,5\n1023,2026-11-11,Croissant,2,5\n1024,2026-11-12,Cappuccino,1,6\n1025,2026-11-12,Espresso,2,4\n1026,2026-11-12,Cheesecake,2,9\n1027,2026-11-13,Latte,2,6.5\n1028,2026-11-13,LATTE,1,6.5\n1029,2026-11-13,Croissant,2,5\n1030,2026-11-13,Cappuccino,1,6\n1031,2026-11-14,Croissant,4,5\n1031,2026-11-14,Croissant,4,5\n1032,2026-11-14,Cheesecake,1,9\n1033,2026-11-15,Cheesecake,2,9\n1034,2026-11-15,Croissant,4,\n1035,2026-11-15,Espresso,3,4\n1036,2026-11-16,Latte,1,6.5\n1037,2026-11-16,Lemonade,1,7\n1038,2026-11-16,Cappuccino,2,6\n1039,2026-11-17,Croissant,2,5\n1040,2026-11-17,Croissant,1,5\n1041,2026-11-17,lemonade,2,7\n1042,2026-11-18,Cheesecake,1,9\n1043,2026-11-18,Cappuccino,4,6\n1044,2026-11-19,Croissant,3,5\n1045,2026-11-19,Latte,2,6.5\n1045,2026-11-19,Latte,2,6.5\n1046,2026-11-20,Croissant,1,5\n1047,2026-11-20,Latte,1,6.5\n1048,2026-11-20,Espresso,1,4\n1049,2026-11-20,Latte,1,6.5\n1050,2026-11-21,Lemonade,3,7\n1051,2026-11-21,Latte,1,6.5\n1052,2026-11-22,Cappuccino,1,6\n1053,2026-11-22,LATTE,4,6.5\n1054,2026-11-22,Espresso,2,4\n1055,2026-11-22,Latte,4,6.5\n1056,2026-11-23,Latte,2,6.5\n1057,2026-11-23,Latte,2,6.5\n1058,2026-11-24,Croissant,1,5\n1059,2026-11-24,Cappuccino,4,6\n1060,2026-11-25,Croissant,3,5\n1061,2026-11-25,Latte,1,6.5\n1062,2026-11-26,Croissant,1,5\n1063,2026-11-26,Espresso,4,4\n1064,2026-11-26,Latte,2,6.5\n1065,2026-11-27,Croissant,2,5\n1066,2026-11-27,Cappuccino,2,6\n1067,2026-11-27,Cheesecake,3,9\n1068,2026-11-28,Croissant,4,5\n1069,2026-11-28,Cappuccino,3,6\n1070,2026-11-28,Latte,2,6.5\n1071,2026-11-29,Croissant,1,5\n1072,2026-11-29,Espresso,2,4\n1073,2026-11-29,Latte,1,6.5\n1074,2026-11-29,Latte,2,6.5\n1075,2026-11-30,Espresso,2,4\n1076,2026-11-30,Latte,3,6.5"
+   },
+   "crit": [
+    [
+     "Clean data|სუფთა მონაცემები",
+     "Duplicates removed, names fixed, missing prices filled.|დუბლიკატები წაშლილია, სახელები გასწორებულია, ფასები შევსებულია."
+    ],
+    [
+     "Correct numbers|სწორი რიცხვები",
+     "Revenue, top product and best day are right.|შემოსავალი, საუკეთესო პროდუქტი და საუკეთესო დღე სწორია."
+    ],
+    [
+     "Chart|დიაგრამა",
+     "One clear chart with a title and labelled axes.|ერთი მკაფიო დიაგრამა სათაურით და ღერძების სახელებით."
+    ],
+    [
+     "Recommendations|რეკომენდაციები",
+     "Two practical ideas, each backed by a number.|ორი პრაქტიკული იდეა, თითოეული რიცხვით."
+    ],
+    [
+     "Shareable work|გაზიარებადი ნამუშევარი",
+     "The link opens and the steps can be followed.|ბმული იხსნება და ნაბიჯები გასაგებია."
+    ]
+   ],
+   "q": [
+    {
+     "k": "dup",
+     "t": "num",
+     "req": true,
+     "label": "How many duplicate rows did you remove?|რამდენი დუბლიკატი წაშალე?"
+    },
+    {
+     "k": "rev",
+     "t": "num",
+     "req": true,
+     "label": "Total November revenue after cleaning, in GEL|ნოემბრის ჯამური შემოსავალი გასუფთავების შემდეგ, ლარში"
+    },
+    {
+     "k": "topq",
+     "t": "text",
+     "req": true,
+     "label": "Best-selling product by quantity|ყველაზე გაყიდვადი პროდუქტი რაოდენობით"
+    },
+    {
+     "k": "topr",
+     "t": "text",
+     "req": true,
+     "label": "Best-selling product by revenue|ყველაზე გაყიდვადი პროდუქტი შემოსავლით"
+    },
+    {
+     "k": "day",
+     "t": "text",
+     "req": true,
+     "label": "Weekday with the highest revenue|კვირის დღე ყველაზე მაღალი შემოსავლით"
+    },
+    {
+     "k": "sheet",
+     "t": "url",
+     "req": true,
+     "label": "Link to your spreadsheet|ბმული შენს ცხრილზე"
+    },
+    {
+     "k": "recs",
+     "t": "long",
+     "req": true,
+     "label": "Two recommendations for Nino, each with a number|ორი რეკომენდაცია ნინოსთვის, თითოეული რიცხვით"
+    }
+   ]
+  },
+  {
+   "id": "mkt",
+   "f": 2,
+   "lvl": "beg",
+   "min": 120,
+   "co": "Satsuri Shoes|სატსური შუზი",
+   "title": "Plan a launch week on Instagram for Satsuri Shoes|დაგეგმე სატსური შუზის ინსტაგრამის სასტარტო კვირა",
+   "sum": "A new sneaker line for students, a 300 GEL budget and 7 days. Plan the posts, captions, budget and goals.|ახალი სპორტული ფეხსაცმელი სტუდენტებისთვის, 300 ლარი და 7 დღე. დაგეგმე პოსტები, ტექსტები, ბიუჯეტი და მიზნები.",
+   "ctx": [
+    "Satsuri Shoes is a family shoe shop on Rustaveli Avenue in Kutaisi. On 12 January they launch \"Satsuri Campus\", a sneaker line for students priced 89 to 129 GEL. Students get 15% off with a student ID. Their Instagram has 2,300 followers, mostly parents over 35, and the owner wants to reach people aged 15 to 22 in Kutaisi.|სატსური შუზი საოჯახო ფეხსაცმლის მაღაზიაა ქუთაისში, რუსთაველის გამზირზე. 12 იანვარს იწყებენ „სატსური კამპუსს“, სპორტული ფეხსაცმლის ხაზს სტუდენტებისთვის, ფასით 89-დან 129 ლარამდე. სტუდენტური ბარათით 15% ფასდაკლებაა. ინსტაგრამზე 2 300 გამომწერი ჰყავთ, ძირითადად 35 წელს გადაცილებული მშობლები, მფლობელს კი ქუთაისელ 15-22 წლის ახალგაზრდებთან მისვლა უნდა.",
+    "There is no designer and no agency: the owner's daughter takes photos on her phone and can post once a day. You have 300 GEL for paid ads for the whole week. Your plan must be something this shop can really do.|დიზაინერი და სააგენტო არ ჰყავთ: მფლობელის ქალიშვილი ტელეფონით იღებს ფოტოებს და დღეში ერთხელ შეუძლია დაპოსტვა. მთელი კვირის ფასიან რეკლამაზე 300 ლარი გაქვს. გეგმა ისეთი უნდა იყოს, რომ ამ მაღაზიამ ნამდვილად შეძლოს."
+   ],
+   "deliver": [
+    "A 7-day plan (12 to 18 January): format, idea and a Georgian caption for each day.|7 დღის გეგმა (12-18 იანვარი): ფორმატი, იდეა და ქართული ტექსტი ყოველი დღისთვის.",
+    "How you split the 300 GEL, and why.|როგორ გაანაწილე 300 ლარი და რატომ.",
+    "3 hashtags and 3 goals with numbers the shop can count.|3 ჰეშთეგი და 3 მიზანი რიცხვებით, რასაც მაღაზია დაითვლის."
+   ],
+   "steps": [
+    "Describe the audience in one sentence: age, where they spend time, what they care about.|ერთი წინადადებით აღწერე აუდიტორია: ასაკი, სად ატარებენ დროს, რა აინტერესებთ.",
+    "For each day choose a format (photo, reel or story) and an idea.|ყოველი დღისთვის აირჩიე ფორმატი (ფოტო, რილსი თუ სთორი) და იდეა.",
+    "Write each caption in Georgian, at most 220 characters, with a call to action.|დაწერე ყოველი ტექსტი ქართულად, მაქსიმუმ 220 სიმბოლო, მოწოდებით.",
+    "Split the 300 GEL between days or posts. The total must be exactly 300.|300 ლარი დღეებსა თუ პოსტებზე გაანაწილე. ჯამი ზუსტად 300 უნდა იყოს.",
+    "Set 3 goals with numbers and say how the shop will count each one.|დაისახე 3 მიზანი რიცხვებით და თქვი, როგორ დაითვლის მაღაზია თითოეულს."
+   ],
+   "crit": [
+    [
+     "Fits the audience|შეესაბამება აუდიტორიას",
+     "Ideas and words speak to 15 to 22 year olds in Kutaisi.|იდეები და სიტყვები ქუთაისელ 15-22 წლის ახალგაზრდებს ელაპარაკება."
+    ],
+    [
+     "Captions|ტექსტები",
+     "Clear Georgian, the right offer (15% with a student ID, 89 to 129 GEL), a call to action.|მკაფიო ქართული, სწორი შეთავაზება (15% სტუდენტური ბარათით, 89-129 ლარი), მოწოდება."
+    ],
+    [
+     "Budget|ბიუჯეტი",
+     "Adds up to exactly 300 GEL and the split is explained.|ჯამი ზუსტად 300 ლარია და განაწილება ახსნილია."
+    ],
+    [
+     "Measurable goals|გაზომვადი მიზნები",
+     "Numbers the shop can actually count.|რიცხვები, რასაც მაღაზია ნამდვილად დაითვლის."
+    ],
+    [
+     "Realistic|რეალისტური",
+     "One person with a phone can do it in a week.|ერთი ადამიანი ტელეფონით ერთ კვირაში შეძლებს."
+    ]
+   ],
+   "q": [
+    {
+     "k": "plan",
+     "t": "long",
+     "req": true,
+     "label": "Your 7-day plan: day, format, idea, caption|შენი 7 დღის გეგმა: დღე, ფორმატი, იდეა, ტექსტი"
+    },
+    {
+     "k": "budget",
+     "t": "long",
+     "req": true,
+     "label": "How you split the 300 GEL, and why|როგორ გაანაწილე 300 ლარი და რატომ"
+    },
+    {
+     "k": "goals",
+     "t": "long",
+     "req": true,
+     "label": "3 hashtags and 3 measurable goals|3 ჰეშთეგი და 3 გაზომვადი მიზანი"
+    },
+    {
+     "k": "link",
+     "t": "url",
+     "req": false,
+     "label": "Optional: link to a Canva or Google Docs version|არასავალდებულო: ბმული Canva-ს ან Google Docs-ის ვერსიაზე"
+    }
+   ]
+  },
+  {
+   "id": "web",
+   "f": 3,
+   "lvl": "mid",
+   "min": 180,
+   "co": "Bagrati Books|ბაგრატი ბუქსი",
+   "title": "Build the Reading Club page for Bagrati Books|ააწყე წიგნის კლუბის გვერდი ბაგრატი ბუქსისთვის",
+   "sum": "A one-page site with the event details, a sign-up form that checks the input, and a layout that works on phones.|ერთგვერდიანი საიტი ღონისძიების დეტალებით, სარეგისტრაციო ფორმით, რომელიც მონაცემებს ამოწმებს, და ტელეფონზე მორგებული განლაგებით.",
+   "ctx": [
+    "Bagrati Books is a small bookshop in Kutaisi. In January it starts a free monthly reading club for teenagers. Right now the club only exists as a Facebook post. The shop wants one simple page it can share as a link and print as a QR code on a poster by the till.|ბაგრატი ბუქსი პატარა წიგნის მაღაზიაა ქუთაისში. იანვარში მოზარდებისთვის უფასო ყოველთვიურ წიგნის კლუბს იწყებს. ამჟამად კლუბზე მხოლოდ ფეისბუქ პოსტი არსებობს. მაღაზიას სურს ერთი მარტივი გვერდი, რომელსაც ბმულად გააზიარებს და QR კოდით სალაროსთან პოსტერზე დაბეჭდავს.",
+    "Most visitors will open the page on a phone after scanning the poster, so it must work well on a small screen. There is no server: when someone signs up, the page simply thanks them. Use plain HTML, CSS and JavaScript or any tool you know.|ვიზიტორების უმეტესობა გვერდს ტელეფონით გახსნის, პოსტერის დასკანერების შემდეგ, ამიტომ პატარა ეკრანზე კარგად უნდა მუშაობდეს. სერვერი არ არის: რეგისტრაციისას გვერდი უბრალოდ მადლობას უხდის. გამოიყენე უბრალო HTML, CSS და JavaScript ან ნებისმიერი ხელსაწყო, რომელიც იცი."
+   ],
+   "deliver": [
+    "A header with the shop name, the club name and a one-line description.|სათაური მაღაზიის სახელით, კლუბის სახელით და ერთხაზიანი აღწერით.",
+    "A \"Next meeting\" block with the date, time, address and book, and a \"How it works\" block with the 3 steps.|„შემდეგი შეხვედრის“ ბლოკი თარიღით, დროით, მისამართით და წიგნით, და „როგორ მუშაობს“ ბლოკი 3 ნაბიჯით.",
+    "A sign-up form: name (required), age (13 to 19 only), email (valid format), favourite genre (a list of at least 4). Show a clear message under each wrong field. A correct sign-up hides the form and shows \"Thank you, {name}! See you on 16 January.\"|სარეგისტრაციო ფორმა: სახელი (სავალდებულო), ასაკი (მხოლოდ 13-19), ელფოსტა (სწორი ფორმატი), საყვარელი ჟანრი (სია, მინიმუმ 4). ყოველი არასწორი ველის ქვეშ მკაფიო შეტყობინება. სწორი რეგისტრაციისას ფორმა იმალება და ჩანს: „გმადლობ, {სახელი}! შევხვდებით 16 იანვარს.“",
+    "Works on a 360px phone with no sideways scrolling. On a computer the content is at most about 900px wide and centred. Every input has a visible label.|მუშაობს 360px ტელეფონზე გვერდითი სქროლის გარეშე. კომპიუტერზე შიგთავსი მაქსიმუმ 900px სიგანისაა და ცენტრშია. ყველა ველს ხილული ლეიბლი აქვს.",
+    "A live link, a link to the code and a short note to the shop.|ცოცხალი ბმული, კოდის ბმული და მოკლე წერილი მაღაზიისთვის."
+   ],
+   "steps": [
+    "Sketch the page on paper: what comes first on a phone?|ქაღალდზე დახატე გვერდი: რა ჩანს პირველად ტელეფონზე?",
+    "Write the HTML with all the content and the form.|დაწერე HTML მთელი შიგთავსით და ფორმით.",
+    "Add CSS for phones first, then the wider layout.|დაამატე CSS ჯერ ტელეფონისთვის, მერე ფართო ეკრანისთვის.",
+    "Add JavaScript checks and the thank-you message. Test with age 12, age 20, the email \"abc\" and an empty name.|დაამატე JavaScript შემოწმება და მადლობის შეტყობინება. გატესტე ასაკით 12, ასაკით 20, ელფოსტით „abc“ და ცარიელი სახელით.",
+    "Publish it (GitHub Pages, Netlify or CodePen) and open it on your phone.|გამოაქვეყნე (GitHub Pages, Netlify ან CodePen) და გახსენი ტელეფონით.",
+    "Write the short note to the shop.|დაწერე მოკლე წერილი მაღაზიას."
+   ],
+   "res": {
+    "kind": "text",
+    "title": "Content to use on the page|შიგთავსი გვერდისთვის",
+    "body": "Club: Bagrati Books Reading Club. For ages 13 to 19. Free.\nFirst meeting: Saturday 16 January 2027, 16:00 to 17:30.\nPlace: Bagrati Books, 12 Tsereteli St, Kutaisi.\nBook of the month: \"The Little Prince\" by Antoine de Saint-Exupéry.\nHow it works:\n1. Sign up below.\n2. Pick up the book in the shop with 20% off.\n3. Come to the meeting and talk about it over tea and cookies.\nContact: club@bagratibooks.ge|კლუბი: ბაგრატი ბუქსის წიგნის კლუბი. 13-19 წლის ახალგაზრდებისთვის. უფასო.\nპირველი შეხვედრა: შაბათი, 16 იანვარი 2027, 16:00-17:30.\nადგილი: ბაგრატი ბუქსი, წერეთლის ქ. 12, ქუთაისი.\nთვის წიგნი: „პატარა პრინცი“, ანტუან დე სენტ-ეგზიუპერი.\nროგორ მუშაობს:\n1. დარეგისტრირდი ქვემოთ.\n2. აიღე წიგნი მაღაზიაში 20% ფასდაკლებით.\n3. მოდი შეხვედრაზე და ისაუბრე წიგნზე ჩაისა და ფუნთუშის თანხლებით.\nკონტაქტი: club@bagratibooks.ge"
+   },
+   "crit": [
+    [
+     "Complete content|სრული შიგთავსი",
+     "Every section with the exact details given.|ყველა ბლოკი ზუსტი დეტალებით."
+    ],
+    [
+     "The form works|ფორმა მუშაობს",
+     "Age 13 to 19, email check, error messages, thank-you with the name.|ასაკი 13-19, ელფოსტის შემოწმება, შეცდომის შეტყობინებები, მადლობა სახელით."
+    ],
+    [
+     "Mobile layout|მობილური განლაგება",
+     "No sideways scrolling at 360px, readable on a computer.|გვერდითი სქროლი არ არის 360px-ზე, კომპიუტერზეც იკითხება."
+    ],
+    [
+     "Clean code|სუფთა კოდი",
+     "Clear structure, real labels, no leftover template code.|მკაფიო სტრუქტურა, ნამდვილი ლეიბლები, შაბლონის ნარჩენი კოდის გარეშე."
+    ],
+    [
+     "Note to the shop|წერილი მაღაზიას",
+     "Says what was built, one problem solved and one next idea.|ამბობს, რა გაკეთდა, ერთ გადაჭრილ პრობლემას და ერთ შემდეგ იდეას."
+    ]
+   ],
+   "q": [
+    {
+     "k": "live",
+     "t": "url",
+     "req": true,
+     "label": "Link to the live page|ბმული ცოცხალ გვერდზე"
+    },
+    {
+     "k": "code",
+     "t": "url",
+     "req": true,
+     "label": "Link to the code (GitHub or CodePen)|ბმული კოდზე (GitHub ან CodePen)"
+    },
+    {
+     "k": "note",
+     "t": "long",
+     "req": true,
+     "label": "Note to Bagrati Books: what you built, one problem you solved, what you would add next|წერილი ბაგრატი ბუქსს: რა ააწყვე, რა პრობლემა გადაჭერი, რას დაამატებდი შემდეგ"
+    }
+   ]
+  }
+ ]
+}
