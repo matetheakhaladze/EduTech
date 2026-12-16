@@ -6,7 +6,7 @@ After logging in, a student picks a **subject** (Computer Science is open; the o
 
 1. **Learn with the AI Teacher**: chat lessons in 5 units. The teacher explains one idea at a time, asks questions and checks answers. A unit is finished when the teacher sees the student can do it.
 2. **Practise with the AI Employer** (private): a real task for a Kutaisi business, then a 3-question interview about the student's own work (pasting blocked), then a score on 5 criteria and feedback.
-3. **Certified exam** (paid, published): consent and payment (demo, no real charge), camera on, whole screen shared, fullscreen. The AI writes a brand-new task for every exam (25 minutes, pasting blocked), then asks 4 timed interview questions. Every 30 seconds one camera image and one screen image are sent; an AI proctor checks them every 2 minutes and warns the student. Tab switches, fullscreen exits, paste attempts and camera or screen being turned off are logged. The AI then gives a score from 0 to 100 (65% work, 35% interview), a level and an integrity verdict. A clean result of 50 or more becomes a public **badge** with an ID. Serious rule breaking withholds the result. All images are deleted after grading.
+3. **Certified exam** (paid, 9 GEL per attempt, published): consent and payment (demo, no real charge), camera on, whole screen shared, fullscreen. The AI writes a brand-new task for every exam (25 minutes, pasting blocked), then asks 4 timed interview questions. Every 30 seconds one camera image and one screen image are sent; an AI proctor checks them every 2 minutes and warns the student. Tab switches, fullscreen exits, paste attempts and camera or screen being turned off are logged. The AI then gives a score from 0 to 100 (65% work, 35% interview), a level and an integrity verdict. A clean result of 50 or more becomes a public **badge** with an ID. Serious rule breaking withholds the result. All images are deleted after grading.
 
 Employers see students with their badges, open the full exam reports (work, interview, proctoring notes) and send invites.
 
@@ -53,7 +53,7 @@ The code is not in this repo; ask Mate.
 - Practice: one submission per task, up to 4 tries if the AI asks for changes. Passed at 70%.
 - Exam levels: 90+ Outstanding, 80+ Strong, 65+ Job-ready, 50+ Foundation, below 50 no badge.
 - Integrity is "serious" (no badge) if the proctor sees an AI tool or messaging on screen, another person twice, no face three times, a phone twice, another app twice, or if the page was left for more than 90 s, or the camera or screen was off for more than 60 s.
-- Payment is a demo. Real payments need a payment provider (for example a Georgian bank gateway or Stripe).
+- Payment is a demo. Real payments need a payment provider (for example a Georgian bank gateway or Stripe). The price per exam is set in `tasks.json` (`exam.price`).
 - Everything a person types is escaped before it is shown.
 
 ## Editing tasks

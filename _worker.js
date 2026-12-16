@@ -82,7 +82,7 @@ function seedExams(db) {
   const st = [];
   const exam = (id, badge, student, topic, task, ans, chat, r, d) => {
     const at = ago(d), score = Math.round(r.scores.reduce((a, b) => a + b, 0) / 25 * 65 + r.interview / 10 * 35), level = levelOf(score);
-    const data = { pay: { amount: 39, demo: true, at }, task, ans, trace: { min: 23 }, chat: chat.map(([q, a, sec]) => ({ q, a, sec, pastes: 0 })),
+    const data = { pay: { amount: 9, demo: true, at }, task, ans, trace: { min: 23 }, chat: chat.map(([q, a, sec]) => ({ q, a, sec, pastes: 0 })),
       events: [], checks: [{ at, face: "one", screen: "exam" }], result: Object.assign({ at, score, level, integrity: "clean", flags: [] }, r), lang: "ka" };
     st.push(db.prepare("INSERT OR IGNORE INTO exams VALUES(?,?,?,?,?,?,?,?,?)").bind(id, student, topic, "done", score, level, JSON.stringify(data), at, at));
     st.push(db.prepare("INSERT OR IGNORE INTO badges VALUES(?,?,?,?,?,?,?,?)").bind(badge, id, student, topic, score, level, "clean", at));
