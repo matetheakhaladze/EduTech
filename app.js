@@ -358,7 +358,7 @@ async function mine() {
       <div class="sec"><h2>${L("Exams", "გამოცდები")}</h2>${prog.exams.length ? `<div class="list">${prog.exams.map(x => `<a class="entry row" href="#x-${esc(x.id)}"><div><b>${esc(topicName(x.topic))}</b><div class="small muted">${day(x.created)}</div></div><div class="meta">${chip(x.status)}${x.score != null ? `<b>${x.score}</b>` : ""}</div></a>`).join("")}</div>` : `<p class="muted small">${L("No exams yet.", "გამოცდები ჯერ არ არის.")}</p>`}</div>
       <div class="sec"><h2>${L("Practice", "ვარჯიში")} <span>${L("private", "პირადი")}</span></h2>${prog.subs.filter(s => T(s.task_id)).length ? `<div class="list">${prog.subs.filter(s => T(s.task_id)).map(s => { const t = T(s.task_id);
         return `<a class="entry row" href="#task-${esc(s.task_id)}"><div><b>${esc(tr(t.title))}</b><div class="small muted">${when(s.updated)}</div></div><div class="meta">${chip(s.status)}${s.score != null ? `<b>${s.score}%</b>` : ""}</div></a>`; }).join("")}</div>` : `<p class="muted small">${L("No practice yet.", "ვარჯიში ჯერ არ არის.")}</p>`}</div></div>
-    <div class="sec"><h2>${L("Employer invites", "დამსაქმებლის მოწვევები")}</h2>${inv.length ? inv.map(i => `<div class="feed"><div class="av s">${init(i.co || i.by)}</div><div><b>${esc(i.co || i.by)}</b> <span class="small muted">${esc(i.by)} · ${when(i.at)}</span><p style="margin:4px 0 0">${esc(i.msg)}</p></div></div>`).join("") : `<p class="muted small">${L("No invites yet. Employers see your badges and can invite you.", "მოწვევები ჯერ არ არის. დამსაქმებლები შენს ბეჯებს ხედავენ და შეუძლიათ მოგიწვიონ.")}</p>`}
+    <div class="sec"><h2>${L("Employer invites", "დამსაქმებლის მოწვევები")}</h2>${inv.length ? inv.map(i => `<a class="feed" href="#m-${esc(i.id)}" style="text-decoration:none;color:inherit"><div class="av s">${init(i.co || i.by)}</div><div><b>${esc(i.co || i.by)}</b> <span class="small muted">${esc(i.by)} · ${when(i.at)}</span><p style="margin:4px 0 0">${esc(i.msg)}</p><span class="small">${L("Open the conversation and reply →", "გახსენი მიმოწერა და უპასუხე →")}</span></div></a>`).join("") : `<p class="muted small">${L("No invites yet. Employers see your badges and can invite you.", "მოწვევები ჯერ არ არის. დამსაქმებლები შენს ბეჯებს ხედავენ და შეუძლიათ მოგიწვიონ.")}</p>`}
       <div style="margin-top:20px"><button class="link" data-act="logout">${L("Log out", "გასვლა")}</button></div></div></div></section>`;
 }
 function edit() {
@@ -394,14 +394,47 @@ function company() {
     <button class="link" data-act="logout">${L("Log out", "გასვლა")}</button></section>`;
 }
 
+/* Messages: each employer invite is a conversation the student can answer */
+async function inbox() {
+  if (!me) return login();
+  const ts = (await api("threads")).threads, emp = me.role === "employer";
+  return `<section class="wrap band narrow"><h1>${L("Messages", "შეტყობინებები")}</h1>
+    <p class="muted">${emp ? L("Conversations with students you invited.", "მიმოწერა მოსწავლეებთან, რომლებიც მოიწვიე.") : L("Messages from employers who saw your badges. Reply to agree on an interview.", "შეტყობინებები დამსაქმებლებისგან, რომლებმაც შენი ბეჯები ნახეს. უპასუხე და შეთანხმდით გასაუბრებაზე.")}</p>
+    ${ts.length ? `<div class="list">${ts.map(t => { const who = emp ? t.student.name : (t.employer.company || t.employer.name);
+      return `<a class="entry row" href="#m-${esc(t.id)}"><div class="from" style="margin:0"><div class="av s">${init(who)}</div><div><b>${esc(who)}</b>${emp ? "" : ` <span class="small muted">${esc(t.employer.name)}</span>`}<div class="small muted">${t.last.mine ? L("You: ", "შენ: ") : ""}${esc(t.last.body)}</div></div></div>
+      <div class="meta"><span class="small muted">${when(t.last.at)}</span>${t.unread ? `<span class="count">${t.unread}</span>` : ""}</div></a>`; }).join("")}</div>`
+      : `<p class="muted">${emp ? L("No conversations yet. Invite a student from the Students page.", "მიმოწერა ჯერ არ არის. მოიწვიე მოსწავლე მოსწავლეების გვერდიდან.") : L("No messages yet. Earn a badge so employers can find you.", "შეტყობინებები ჯერ არ არის. მოიპოვე ბეჯი, რომ დამსაქმებლებმა გიპოვონ.")}</p>`}</section>`;
+}
+function threadMsgs(t) {
+  return t.messages.map(m => `<div class="msg ${m.sender_id === me.id ? "s" : "m"}">${m.sender_id === me.id ? "" : `<div class="av s">${init(m.sender_id === t.employer.id ? (t.employer.company || t.employer.name) : t.student.name)}</div>`}<div><p class="pre">${esc(m.body)}</p><div class="small muted">${when(m.created)}</div></div></div>`).join("");
+}
+async function thread(id) {
+  if (!me) return login();
+  let t;
+  try { t = (await api("threads/" + encodeURIComponent(id))).thread; } catch (e) { return `<section class="wrap band"><p class="warn">${L("This conversation does not exist.", "ეს მიმოწერა არ არსებობს.")}</p></section>`; }
+  const emp = me.role === "employer", other = emp ? t.student.name : (t.employer.company || t.employer.name);
+  setTimeout(() => poll(true), 300);
+  return `<section class="wrap band narrow"><a href="#inbox" class="small">← ${L("Messages", "შეტყობინებები")}</a>
+    <div class="from" style="margin-top:12px"><div class="av">${init(other)}</div><div><h1 style="margin:0">${esc(other)}</h1><div class="small muted">${emp ? `<a href="#p-${esc(t.student.id)}">${L("Profile and badges", "პროფილი და ბეჯები")}</a>` : esc(t.employer.name)}</div></div></div>
+    <div class="chat" id="tmsgs">${threadMsgs(t)}</div>
+    <form class="form talk" data-form="msg" data-id="${esc(t.id)}"><textarea name="body" rows="3" maxlength="2000" placeholder="${L("Write a message… (Enter sends, Shift+Enter for a new line)", "დაწერე შეტყობინება… (Enter აგზავნის, Shift+Enter ახალი ხაზია)")}"></textarea>
+      <p class="warn" id="msg"></p><div><button class="btn">${L("Send", "გაგზავნა")}</button></div></form>
+    ${emp ? "" : `<p class="small muted">${L("Keep the conversation on EduTech. Never share passwords, and tell a parent or teacher before meeting anyone.", "მიმოწერა EduTech-ზე გააგრძელე. პაროლი არასდროს გაუზიარო და ვინმესთან შეხვედრამდე მშობელს ან მასწავლებელს უთხარი.")}</p>`}</section>`;
+}
+async function refreshThread(id) {
+  const box = document.getElementById("tmsgs"); if (!box) return;
+  try { const t = (await api("threads/" + encodeURIComponent(id))).thread; box.innerHTML = threadMsgs(t); if (box.lastElementChild) box.lastElementChild.scrollIntoView({ block: "nearest" }); } catch (e) {}
+}
+
 /* ---------- 9. Header, routing, live refresh, events ---------- */
-let rseq = 0, sig = "";
+let rseq = 0, sig = "", unread = 0;
+const msgLabel = () => L("Messages", "შეტყობინებები") + (unread ? ` <span class="count">${unread}</span>` : "");
 function header() {
   document.documentElement.lang = lang; document.documentElement.dataset.theme = theme;
   const h = location.hash.slice(1) || "home", on = (...ks) => ks.some(k => h === k || h.startsWith(k + "-")) ? "on" : "";
   const links = !me ? [["home", L("Subjects", "საგნები"), on("home", "s", "t")], ["verify", L("Verify", "გადამოწმება"), on("verify")]]
-    : me.role === "student" ? [["home", L("Learn", "სწავლა"), on("home", "s", "t", "learn", "task", "exam")], ["me", L("My profile", "ჩემი პროფილი"), on("me")], ["verify", L("Verify", "გადამოწმება"), on("verify")]]
-    : [["talent", L("Students", "მოსწავლეები"), on("talent", "r", "p")], ["verify", L("Verify", "გადამოწმება"), on("verify")]];
+    : me.role === "student" ? [["home", L("Learn", "სწავლა"), on("home", "s", "t", "learn", "task", "exam")], ["inbox", msgLabel(), on("inbox", "m")], ["me", L("My profile", "ჩემი პროფილი"), on("me")], ["verify", L("Verify", "გადამოწმება"), on("verify")]]
+    : [["talent", L("Students", "მოსწავლეები"), on("talent", "r", "p")], ["inbox", msgLabel(), on("inbox", "m")], ["verify", L("Verify", "გადამოწმება"), on("verify")]];
   $("#nav").innerHTML = links.map(([k, n, c]) => `<a href="#${k}" class="${c}">${n}</a>`).join("");
   $("#lang").textContent = lang === "ka" ? "EN" : "ქარ";
   $("#lang").setAttribute("aria-label", L("Switch to Georgian", "ინგლისურზე გადართვა"));
@@ -428,6 +461,8 @@ async function view(h) {
   if (h.startsWith("verify-")) return verify(h.slice(7));
   if (h.startsWith("p-")) return publicProfile(h.slice(2));
   if (h === "talent") return talent();
+  if (h === "inbox") return inbox();
+  if (h.startsWith("m-")) return thread(h.slice(2));
   return home();
 }
 async function paint(keepScroll) {
@@ -445,6 +480,7 @@ function wire(h) {
   const a = document.querySelector("[data-nopaste]"); if (a) { a.dataset.start = Date.now(); a.dataset.pastes = 0; a.focus({ preventScroll: true }); }
   const lc = document.getElementById("lchat"); if (lc) { if (lc.lastElementChild) lc.lastElementChild.scrollIntoView({ block: "nearest" }); const ta = document.querySelector('[data-form="teach"] textarea'); if (ta) ta.focus({ preventScroll: true }); }
   if (h.startsWith("x-") && typeof examWire === "function") examWire();
+  const tm = document.getElementById("tmsgs"); if (tm && tm.lastElementChild) { tm.lastElementChild.scrollIntoView({ block: "nearest" }); const ta = document.querySelector('[data-form="msg"] textarea'); if (ta) ta.focus({ preventScroll: true }); }
 }
 let pBusy = false;
 async function practiceNext() {
@@ -517,7 +553,12 @@ const forms = {
     catch (e) { if (e.data && e.data.sub) mgrErr = errText(e); else { f.querySelector("button").disabled = false; a.readOnly = false; throw e; } }
     await paint(true);
   },
-  async invite(d, f) { await api("invites", { method: "POST", body: { student: f.dataset.student, msg: d.msg } }); f.outerHTML = `<p class="done">${L("Invite sent. The student sees it on their profile.", "მოწვევა გაიგზავნა. მოსწავლე მას პროფილზე ნახავს.")}</p>`; }
+  async invite(d, f) { const r = await api("invites", { method: "POST", body: { student: f.dataset.student, msg: d.msg } }); f.outerHTML = `<p class="done">${L("Invite sent. The student can reply in Messages.", "მოწვევა გაიგზავნა. მოსწავლეს შეტყობინებებში შეუძლია უპასუხოს.")} <a href="#m-${esc(r.thread)}">${L("Open the conversation", "მიმოწერის გახსნა")} →</a></p>`; },
+  async msg(d, f) {
+    const body = (d.body || "").trim(); if (!body) return;
+    await api("threads/" + f.dataset.id, { method: "POST", body: { body } });
+    f.querySelector("textarea").value = ""; await refreshThread(f.dataset.id); f.querySelector("textarea").focus();
+  }
 };
 document.addEventListener("submit", async e => {
   const f = e.target.closest("form[data-form]"); if (!f) return;
@@ -530,7 +571,7 @@ document.addEventListener("submit", async e => {
   if (b && b.isConnected) b.disabled = false;
 });
 document.addEventListener("keydown", e => {
-  const ta = e.target.closest && e.target.closest('[data-form="teach"] textarea');
+  const ta = e.target.closest && e.target.closest('[data-form="teach"] textarea, [data-form="msg"] textarea');
   if (ta && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ta.form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); }
   if (e.key === "Tab" && e.target.matches && e.target.matches("textarea.code")) { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText("  ", s, t.selectionEnd, "end"); t.dispatchEvent(new Event("input", { bubbles: true })); }
 });
@@ -570,12 +611,14 @@ document.addEventListener("click", async e => {
 });
 
 /* Live refresh: every 5 seconds the profile and the students page check for news (new badges, invites) */
-const LIVE = h => h === "me" || h === "talent";
+const LIVE = h => h === "me" || h === "talent" || h === "inbox";
 async function poll(quiet) {
   if (!me || document.hidden) return;
   try {
     const s = await api("summary"), changed = s.sig !== sig && !quiet; sig = s.sig;
+    if ((s.unread || 0) !== unread) { unread = s.unread || 0; if (!(typeof examActive === "function" && examActive())) header(); }
     const h = location.hash.slice(1), typing = document.activeElement && app.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (changed && h.startsWith("m-")) return refreshThread(h.slice(2));
     if (changed && LIVE(h) && !typing) paint(true);
   } catch (e) {}
 }

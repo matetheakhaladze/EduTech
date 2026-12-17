@@ -8,7 +8,7 @@ After logging in, a student picks a **subject** (Computer Science is open; the o
 2. **Practise with the AI Employer** (private): a real task for a Kutaisi business, then a 3-question interview about the student's own work (pasting blocked), then a score on 5 criteria and feedback.
 3. **Certified exam** (paid, 9 GEL per attempt, published): consent and payment (demo, no real charge), camera on, whole screen shared, fullscreen. The AI writes a brand-new task for every exam (25 minutes, pasting blocked), then asks 4 timed interview questions. Every 30 seconds one camera image and one screen image are sent; an AI proctor checks them every 2 minutes and warns the student. Tab switches, fullscreen exits, paste attempts and camera or screen being turned off are logged. The AI then gives a score from 0 to 100 (65% work, 35% interview), a level and an integrity verdict. A clean result of 50 or more becomes a public **badge** with an ID. Serious rule breaking withholds the result. All images are deleted after grading.
 
-Employers see students with their badges, open the full exam reports (work, interview, proctoring notes) and send invites.
+Employers see students with their badges, open the full exam reports (work, interview, proctoring notes) and send invites. Every invite opens a conversation in **Messages**, where the student can reply and both sides keep talking (unread counts in the menu, new messages appear live).
 
 Live: https://edutech-aoi.pages.dev
 

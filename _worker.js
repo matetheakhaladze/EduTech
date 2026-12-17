@@ -57,6 +57,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS lessons(id TEXT PRIMARY KEY, student_id TEXT NOT NULL, topic TEXT NOT NULL, unit INTEGER NOT NULL, status TEXT NOT NULL, data TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS exams(id TEXT PRIMARY KEY, student_id TEXT NOT NULL, topic TEXT NOT NULL, status TEXT NOT NULL, score INTEGER, level TEXT, data TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS frames(id TEXT PRIMARY KEY, exam_id TEXT NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL, data TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, sender_id TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS reads(user_id TEXT NOT NULL, thread_id TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(user_id, thread_id))`,
   `CREATE TABLE IF NOT EXISTS badges(id TEXT PRIMARY KEY, exam_id TEXT UNIQUE NOT NULL, student_id TEXT NOT NULL, topic TEXT NOT NULL, score INTEGER NOT NULL, level TEXT NOT NULL, integrity TEXT NOT NULL, created TEXT NOT NULL)`
 ];
 const ago = d => new Date(Date.now() - d * 864e5).toISOString();
@@ -571,9 +573,14 @@ async function api(req, env, url) {
     return j({ lessons, subs, exams, badges: await badgesOf(env, me.id) });
   }
   if (route === "summary" && m === "GET") {
+    const col = me.role === "employer" ? "employer_id" : "student_id";
     const r = me.role === "student" ? await env.DB.prepare("SELECT COUNT(*) AS n FROM invites WHERE student_id=?").bind(me.id).first()
       : await env.DB.prepare("SELECT COUNT(*) AS n, MAX(created) AS last FROM badges").first();
-    return j({ sig: JSON.stringify(r) });
+    const u = await env.DB.prepare(`SELECT
+      (SELECT COUNT(*) FROM invites i LEFT JOIN reads r ON r.thread_id=i.id AND r.user_id=? WHERE i.${col}=? AND i.employer_id<>? AND (r.at IS NULL OR i.created>r.at)) +
+      (SELECT COUNT(*) FROM messages m JOIN invites i ON i.id=m.thread_id LEFT JOIN reads r ON r.thread_id=i.id AND r.user_id=? WHERE i.${col}=? AND m.sender_id<>? AND (r.at IS NULL OR m.created>r.at)) AS unread,
+      (SELECT MAX(m.created) FROM messages m JOIN invites i ON i.id=m.thread_id WHERE i.${col}=?) AS lastmsg`).bind(me.id, me.id, me.id, me.id, me.id, me.id, me.id).first();
+    return j({ sig: JSON.stringify([r, u.lastmsg]), unread: u.unread || 0 });
   }
 
   /* Attachments */
@@ -825,8 +832,42 @@ async function api(req, env, url) {
     const msg = str(body.msg, 1000);
     if (!st) return fail("not_found", 404);
     if (msg.length < 5) return fail("message");
-    await env.DB.prepare("INSERT INTO invites VALUES(?,?,?,?,?)").bind("i_" + rid(10), me.id, st.id, msg, now()).run();
-    return j({ ok: true });
+    const old = await env.DB.prepare("SELECT id FROM invites WHERE employer_id=? AND student_id=?").bind(me.id, st.id).first();
+    if (old) { await env.DB.prepare("INSERT INTO messages VALUES(?,?,?,?,?)").bind("m_" + rid(12), old.id, me.id, msg, now()).run(); return j({ ok: true, thread: old.id }); }
+    const id = "i_" + rid(10);
+    await env.DB.prepare("INSERT INTO invites VALUES(?,?,?,?,?)").bind(id, me.id, st.id, msg, now()).run();
+    return j({ ok: true, thread: id });
+  }
+
+  /* Messages: every invite is a conversation between one employer and one student */
+  const threadFor = async id => {
+    const t = await env.DB.prepare("SELECT i.*, e.name AS ename, e.data AS edata, s.name AS sname FROM invites i JOIN users e ON e.id=i.employer_id JOIN users s ON s.id=i.student_id WHERE i.id=?").bind(id).first();
+    return t && (t.employer_id === me.id || t.student_id === me.id) ? t : null;
+  };
+  const allMsgs = async t => [{ id: t.id, sender_id: t.employer_id, body: t.msg, created: t.created }]
+    .concat((await env.DB.prepare("SELECT * FROM messages WHERE thread_id=? ORDER BY created").bind(t.id).all()).results);
+  if (route === "threads" && m === "GET") {
+    const col = me.role === "employer" ? "employer_id" : "student_id";
+    const ts = (await env.DB.prepare(`SELECT i.*, e.name AS ename, e.data AS edata, s.name AS sname, r.at AS readat FROM invites i JOIN users e ON e.id=i.employer_id JOIN users s ON s.id=i.student_id LEFT JOIN reads r ON r.thread_id=i.id AND r.user_id=? WHERE i.${col}=?`).bind(me.id, me.id).all()).results;
+    const out = [];
+    for (const t of ts) {
+      const ms = await allMsgs(t), last = ms[ms.length - 1];
+      out.push({ id: t.id, employer: { id: t.employer_id, name: t.ename, company: parse(t.edata).company || "" }, student: { id: t.student_id, name: t.sname },
+        last: { body: last.body.slice(0, 160), at: last.created, mine: last.sender_id === me.id }, unread: ms.filter(x => x.sender_id !== me.id && (!t.readat || x.created > t.readat)).length });
+    }
+    out.sort((a, b) => b.last.at.localeCompare(a.last.at));
+    return j({ threads: out });
+  }
+  if (p[0] === "threads" && p[1]) {
+    const t = await threadFor(p[1]);
+    if (!t) return fail("not_found", 404);
+    if (m === "POST") {
+      const b = str(body.body, 2000);
+      if (b.length < 1) return fail("message");
+      await env.DB.prepare("INSERT INTO messages VALUES(?,?,?,?,?)").bind("m_" + rid(12), t.id, me.id, b, now()).run();
+    }
+    await env.DB.prepare("INSERT INTO reads VALUES(?,?,?) ON CONFLICT(user_id, thread_id) DO UPDATE SET at=excluded.at").bind(me.id, t.id, now()).run();
+    return j({ thread: { id: t.id, employer: { id: t.employer_id, name: t.ename, company: parse(t.edata).company || "" }, student: { id: t.student_id, name: t.sname }, messages: await allMsgs(t) } });
   }
   return fail("no_route", 404);
 }
@@ -835,7 +876,7 @@ async function api(req, env, url) {
 async function reset(env, code) {
   const h = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(code || ""))));
   if (h !== RESET_HASH) return fail("code", 403);
-  await env.DB.batch(["sessions", "tasks", "subs", "files", "certs", "invites", "usage2", "lessons", "exams", "frames", "badges", "users"].map(t => env.DB.prepare("DELETE FROM " + t)));
+  await env.DB.batch(["sessions", "tasks", "subs", "files", "certs", "invites", "usage2", "lessons", "exams", "frames", "badges", "messages", "reads", "users"].map(t => env.DB.prepare("DELETE FROM " + t)));
   await env.DB.batch(seedUsers(env.DB));
   await env.DB.batch(seedExams(env.DB));
   return j({ ok: true });
