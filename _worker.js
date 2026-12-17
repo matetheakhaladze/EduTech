@@ -18,7 +18,7 @@ const ATTEMPTS = 3;           // one exam payment covers 3 attempts
 const PASS = 70;            // practice work counts as passed at 70% or more
 const QUESTIONS = 3;        // interview questions in practice
 const MAX_TRIES = 4;        // practice submissions per task per student
-const LIMITS = { practice: 40, learn: 150, exam: 3 };  // per student per day: Manager calls, Teacher messages, exams started
+const LIMITS = { practice: 40, learn: 150 };  // per student per day: Manager calls, Teacher messages (exams: no daily limit)
 const FILE_MAX = 700000;    // biggest attachment in bytes
 const FRAME_MAX = 400000;   // biggest proctoring image
 const MODEL = "claude-sonnet-5-5";
@@ -708,7 +708,6 @@ async function api(req, env, url) {
       pay = { id: payId, amount: 0, demo: true, at, attempt: used + 1, of: ATTEMPTS };
     } else {
       if (!body.pay || !body.pay.demo) return fail("payment");
-      try { await spend(env, me.id, "exam"); } catch (e) { return fail("daily_limit", 429); }
       pay = { id: id, amount: topic.exam.price, demo: true, at, attempt: 1, of: ATTEMPTS };
     }
     const x = { pay, consent: at, lang: body.lang === "en" ? "en" : "ka", events: [], checks: [], chat: [], uploads: 0 };
