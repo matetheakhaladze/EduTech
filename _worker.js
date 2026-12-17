@@ -337,6 +337,13 @@ async function teach(env, topic, row, me, lang) {
 }
 
 /* ---------- 6. Certified exam ---------- */
+/* A criterion can come back from the AI as ["name","desc"], {"name":..,"description":..} or "name: desc" */
+function normCrit(c) {
+  if (Array.isArray(c)) return [str(c[0], 80), str(c[1], 300)];
+  if (c && typeof c === "object") { const v = Object.values(c).map(x => String(x)); return [str(c.name || c.title || v[0], 80), str(c.desc || c.description || c.full || v[1] || "", 300)]; }
+  const t = String(c || ""), i = t.search(/[:\u2013-]/);
+  return i > 0 ? [str(t.slice(0, i), 80), str(t.slice(i + 1), 300)] : [str(t, 80), ""];
+}
 async function examTask(env, topic, practice, lang) {
   const system = `You are an experienced hiring manager at a small business in Kutaisi, Georgia, writing a short, realistic work task for a certified skills exam on EduTech (like the Duolingo English Test, but for job skills). The candidate is a school student applying for a junior role.
 Rules:
@@ -725,7 +732,7 @@ async function api(req, env, url) {
     const writeTask = async () => {
       const practice = (await content(env, url)).tasks[topic.practice[0]];
       const t = await examTask(env, topic, practice, x.lang);
-      t.crit = t.crit.slice(0, 5).map(c => [str(c[0], 80), str(c[1], 300)]);
+      t.crit = t.crit.slice(0, 5).map(normCrit);
       t.context = t.context.slice(0, 4).map(s => str(s, 1500));
       t.deliver = (t.deliver || []).slice(0, 6).map(s => str(s, 300));
       t.material = str(t.material, 6000); t.key = str(t.key, 4000);
